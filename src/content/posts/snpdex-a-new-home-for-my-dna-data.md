@@ -70,13 +70,13 @@ The server is also where the safety defaults sit. It listens on localhost, rejec
 
 A catalogue is one downloadable data set. Each adds a different kind of finding:
 
-| Catalogue | What it adds |
-|---|---|
-| [ClinVar](https://www.ncbi.nlm.nih.gov/clinvar/) | Health findings: variants you carry that are classified as pathogenic, likely pathogenic, risk factor, drug response or protective. Each has review stars and a population frequency, and rare variants are flagged. |
-| [ClinPGx](https://www.clinpgx.org/) (formerly PharmGKB) | Drug response, with the statement for your exact genotype and an evidence level from 1A to 4. Haplotype annotations such as CYP2D6 are skipped, since a chip cannot call them. |
-| [GWAS Catalog](https://www.ebi.ac.uk/gwas/) | Trait associations from genome-wide studies, with p-value, effect size and study. Only associations with p < 5×10⁻⁸ and a single risk allele at a single rsID are kept. Trait categories add a filter on the Traits tab. |
-| [MedGen](https://www.ncbi.nlm.nih.gov/medgen/) inheritance | Whether a ClinVar condition is dominant or recessive, so one copy of a recessive variant reads as "most likely a carrier". |
-| [ClinGen](https://clinicalgenome.org/) validity | How well established the gene-disease link is. Off by default. |
+| Catalogue                                                  | What it adds                                                                                                                                                                                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [ClinVar](https://www.ncbi.nlm.nih.gov/clinvar/)           | Health findings: variants you carry that are classified as pathogenic, likely pathogenic, risk factor, drug response or protective. Each has review stars and a population frequency, and rare variants are flagged.     |
+| [ClinPGx](https://www.clinpgx.org/) (formerly PharmGKB)    | Drug response, with the statement for your exact genotype and an evidence level from 1A to 4. Haplotype annotations such as CYP2D6 are skipped, since a chip cannot call them.                                           |
+| [GWAS Catalog](https://www.ebi.ac.uk/gwas/)                | Trait associations from genome-wide studies, with p-value, effect size and study. Only associations with p < 5×10⁻⁸ and a single risk allele at a single rsID are kept. Trait categories add a filter on the Traits tab. |
+| [MedGen](https://www.ncbi.nlm.nih.gov/medgen/) inheritance | Whether a ClinVar condition is dominant or recessive, so one copy of a recessive variant reads as "most likely a carrier".                                                                                               |
+| [ClinGen](https://clinicalgenome.org/) validity            | How well established the gene-disease link is. Off by default.                                                                                                                                                           |
 
 Compared with a one-line summary from a wiki page, the first three answer a question I had in the last post. ClinVar says how many stars of review stand behind a classification. ClinPGx says what applies to my genotype rather than listing all of them. The GWAS Catalog says which study, how strong and how many studies agree, which answers the "says who?" that the Ancestry trait cards left open.
 
@@ -112,7 +112,7 @@ Apart from catalogue downloads, the only things that leave the process are those
 
 ### Two models, one finding
 
-I asked two models to explain the same drug-response finding, a variant in *VKORC1*, a gene that affects how much warfarin a person needs. ClinVar lists it as "drug response" for "warfarin response - Dosage", reviewed by an expert panel (three of four stars). The prompt contains the classification, the condition name, the review status and the allele I carry. It does not say which way that allele moves the dose.
+I asked two models to explain the same drug-response finding, a variant in _VKORC1_, a gene that affects how much warfarin a person needs. ClinVar lists it as "drug response" for "warfarin response - Dosage", reviewed by an expert panel (three of four stars). The prompt contains the classification, the condition name, the review status and the allele I carry. It does not say which way that allele moves the dose.
 
 ClinPGx does say. Its annotation says that people with my genotype may need a higher warfarin dose than carriers of the other allele (evidence level 1B). snpdex shows that statement as a separate finding when the ClinPGx catalogue is loaded, but the Explain prompt for the ClinVar finding does not include it.
 
