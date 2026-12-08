@@ -11,12 +11,12 @@ tags:
   - sdn
   - live-migration
   - war-stories
-description: "The fourth post in the CertaScale series, and the idea I'm proudest of: a flat overlay borrowed from how Google Cloud addresses machines. /32 addresses plus routes, an address operator handing out CRDs from a pool, and the reason we built all of it — moving a workload between nodes without it losing its IP."
+description: "The fourth post in the CertaScale series, and the idea I'm proudest of: a flat overlay borrowed from how Google Cloud addresses machines. /32 addresses plus routes, an address operator handing out CRDs from a pool, and the reason we built all of it: moving a workload between nodes without it losing its IP."
 ---
 
 This is the fourth post in a series about [CertaScale](/posts/the-private-cloud-we-built-before-it-was-cool/), the private cloud I helped build between 2016 and 2019. The [previous post](/posts/giving-kubernetes-an-enterprise-network/) was about obedience: taking whatever enterprise network we were dropped into and extending it to pods on the network's own terms. This post is the opposite. It's about a network model we chose for ourselves, because we wanted a capability nobody had asked for.
 
-That capability was live migration: moving a running workload from one node to another without it noticing. The thing standing in the way wasn't CPU or memory state. It was the IP address.
+That capability was live migration: moving a running workload from one node to another without it noticing. The thing standing in the way was the IP address.
 
 ## Table of contents
 
@@ -98,7 +98,7 @@ The `sdn-controller` watched the Kubernetes API and reacted to pods coming and g
 
 On a pod add event, the controller looked for an address CRD whose `PodName` already matched this pod, keyed as `<namespace>-<name>`. Two cases fall out of that lookup, and the first is the entire reason the design exists.
 
-- **The CRD already exists for this pod.** This isn't a fresh pod, it's the same workload landing somewhere new: a migration. The controller doesn't allocate anything. It updates the existing address, setting `Host` to the current node and clearing the `Deleted` flag. Same IP, same MAC, new location. The address followed the workload.
+- **The CRD already exists for this pod.** The pod is the same workload landing somewhere new: a migration. The controller doesn't allocate anything. It updates the existing address, setting `Host` to the current node and clearing the `Deleted` flag. Same IP, same MAC, new location. The address followed the workload.
 - **No CRD matches yet.** This is a genuinely new workload. The controller lists unreserved addresses in the pool on the current node, claims one by setting `Reserved: true` and stamping the pod's name onto it, reads the IP and MAC back out, creates the port on the OVN logical switch, and writes the address into the pod's annotation so the CNI driver can configure the interface.
 
 On a pod delete event, the controller found the matching CRD and, crucially, did not free it immediately. It set `Deleted: true` and recorded a `DeletionTime`, then removed the logical switch port. The address lingered, still carrying that pod's name.
@@ -138,7 +138,7 @@ mtu="1500"
 
 Notice the `/32` again. The lease gives the guest a host address, a default route, and no notion of a local subnet, the same posture the CNI driver set up for containers.
 
-One wrinkle is worth calling out, because it's the kind of thing you only find by testing on real operating systems. With a `/32` address there's a chicken-and-egg problem: the default route points at a gateway the guest has no on-link route to reach. The clean fix would be to also hand the guest an explicit route to the gateway through its interface, the DHCP equivalent of that `route add 10.0.0.1 dev eth0` line from the container path. We couldn't. The interface name inside the VM is unknown to us and can't be determined from outside, and OVN's DHCP server didn't support configuring an interface as a gateway anyway.
+One wrinkle only shows up when you test on real operating systems. With a `/32` address there's a chicken-and-egg problem: the default route points at a gateway the guest has no on-link route to reach. The clean fix would be to also hand the guest an explicit route to the gateway through its interface, the DHCP equivalent of that `route add 10.0.0.1 dev eth0` line from the container path. We couldn't. The interface name inside the VM is unknown to us and can't be determined from outside, and OVN's DHCP server didn't support configuring an interface as a gateway anyway.
 
 What saved us is that most DHCP clients, handed a host-only `/32` address, install that on-link route to the gateway themselves. So it worked across the guests we cared about. Windows Server, Ubuntu, and CentOS were all fine. Alpine was the exception: its DHCP client didn't do it, so we fixed the client and sent the change upstream, where it was [merged into Alpine's aports](https://github.com/alpinelinux/aports/pull/5037). "It works because the client is well-behaved" is a fragile-sounding sentence, but the RFC behavior was on our side. [RFC 3442](https://tools.ietf.org/html/rfc3442) defines the classless-static-route option we handed out, and a client that honors it installs the gateway route even from a `/32`. Where a client didn't, the fix was a few lines to a package rather than a redesign.
 
@@ -182,6 +182,6 @@ The overlay is its own switch, routed rather than bridged into the VLAN, with SN
 
 Every other part of the network layer was, at bottom, faithfulness: take what the enterprise has and honor it exactly. This part was a choice, and once we'd made the address into something that didn't belong to any one node, live migration fell out of it almost for free.
 
-The hard problem was never "copy the workload." It was "keep the address believable after the workload moves." Borrowing the routing-fabric model from how the big clouds address machines, then expressing it as `/32` routes, a pool of address CRDs, and a grace period that let a departing workload keep its address long enough to reappear elsewhere, is what made a moving target look stationary to everything around it.
+Copying the workload was the easy part. The hard problem was keeping the same IP and MAC working after the workload moved, so that existing connections and everything else on the network never noticed. We got there by borrowing the routing-fabric model from how the big clouds address machines and expressing it as `/32` routes, a pool of address CRDs, and a grace period that let a departing workload keep its address long enough to reappear elsewhere.
 
-The [next post](/posts/running-vms-inside-pods-in-2016-before-kata-existed/) finally opens the box we've been circling since the first one: running full virtual machines inside Kubernetes pods, in 2016, before Kata Containers existed to make it respectable. The flat network is half of what made VM migration work. The other half is the runtime that made a VM look like a pod in the first place.
+The [next post](/posts/running-vms-inside-pods-in-2016-before-kata-existed/) covers running full virtual machines inside Kubernetes pods, in 2016, before Kata Containers existed to make it respectable. The flat network is half of what made VM migration work. The other half is the runtime that made a VM look like a pod in the first place.

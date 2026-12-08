@@ -10,36 +10,34 @@ tags:
   - security
   - terraform
   - best-practices
-description: In 2015 I gave a talk about building better CI with Jenkins pipelines. Ten years and half a dozen CI tools later, the tooling has changed completely and the core idea hasn't moved an inch. Here's the shift-left setup I run today, and why it's the same lesson I was giving in a conference room a decade ago.
+description: In 2015 I gave a talk about building better CI with Jenkins pipelines. Ten years and half a dozen CI tools later, the tooling has changed and the core idea hasn't. Here's the shift-left setup I run today.
 ---
 
 In November 2015 I stood in front of a conference room and gave a talk called ["Building better CI using Jenkins pipelines"](https://www.youtube.com/watch?v=QWGcat7JRk4). It was about taking the old, brittle way of wiring up continuous integration and making it better: a custom DSL for the pipelines, code review for the pipeline definitions themselves, everything in source control instead of clicked together in a web UI that nobody could reproduce.
 
-I watched it back recently. The tooling is a museum piece. The argument I was making holds up completely.
+I watched it back recently. The tooling is a museum piece, but the argument holds up.
 
 ## Table of contents
 
-## A decade of different logos, one identical problem
+## A decade of CI tools, one problem
 
 Since that talk I've worked with, fought with, and been on call for a long parade of CI/CD systems. Jenkins. TeamCity. Bamboo. GitLab CI. GitHub Actions. ArgoCD, Flux, Spinnaker on the deployment side. Each one arrives with a new vocabulary, a new config format, a new set of opinions about how a pipeline should be shaped, and a marketing page explaining why it's different from the last one.
 
-They are not different. Not where it counts.
-
-Every one of them has the same problem underneath, and it's this: your end-to-end build and deployment time depends on how much cleaning and linting you already did on the developer's machine. That's it. That's the load-bearing sentence I've been repeating in one form or another for over a decade. The CI server is where slow, expensive, shared work happens. Every check you push back onto the laptop is a check the pipeline doesn't have to run, a failure the developer sees in seconds instead of after a ten-minute queue, and a class of bug that never reaches the shared branch to begin with.
+Underneath, they share one problem: your end-to-end build and deployment time depends on how much cleaning and linting you already did on the developer's machine. I've been repeating that sentence in one form or another for over a decade. The CI server is where slow, expensive, shared work happens. Every check you push back onto the laptop is a check the pipeline doesn't have to run, a failure the developer sees in seconds instead of after a ten-minute queue, and a class of bug that never reaches the shared branch to begin with.
 
 You can't do everything locally, and you shouldn't try. Smoke tests, regression suites, real security scanning against real infrastructure, cross-service integration: that work needs the CI environment, and pretending otherwise just moves the pain around. But you can do a _lot_ more locally than most teams do, and every bit you move left makes the build faster and the shipped code more secure at the same time. It's one of the rare tradeoffs that isn't one.
 
-So this post is the 2015 talk again, wearing 2026's clothes. Different tools, same idea. Let me show you what the idea looks like today, on a real project.
+This post is the 2015 talk again with 2026's tools. Here's what it looks like today, on a real project.
 
 ## The premise, stated plainly
 
 A bug caught on the developer's machine costs seconds. The same bug caught in a pull request costs minutes. In staging it costs an afternoon. In production it costs a hotfix, an incident channel, and a postmortem.
 
-Shift-left is just the decision to act on that cost curve instead of ignoring it. Move every check you can toward the moment the code is written, and let the expensive, slow, shared stages catch only what needs them. It isn't a methodology you buy, it's a decision about where to spend your attention.
+Shift-left is the decision to act on that cost curve instead of ignoring it: move every check you can toward the moment the code is written, and let the expensive, slow, shared stages catch only what needs them.
 
 ![The cost of fixing a bug rises the later it is caught: seconds on your machine, minutes in a pull request, an afternoon in staging, hours plus a hotfix in production.](_shift-left-assets/cost-curve.svg)
 
-The reason it's hard is operational, not conceptual. "Just run the checks earlier" means every contributor now needs the same checks, the same tool versions, and the same behavior regardless of which editor or operating system they use. That's the part that falls apart in practice, so that's the part worth being deliberate about.
+The difficulty is operational. "Just run the checks earlier" means every contributor now needs the same checks, the same tool versions, and the same behavior regardless of which editor or operating system they use. That's the part that falls apart in practice, so that's the part worth being deliberate about.
 
 ## Layer 1: the developer's machine
 
@@ -55,7 +53,7 @@ Second, **why hooks at all**, because this is exactly the fight I was having in 
 
 ### prek over pre-commit
 
-The usual tool is `pre-commit`, the Python one. I use [`prek`](https://github.com/j178/prek) instead, a Rust reimplementation that reads the same hook ecosystem but ships as a native binary. No Python runtime to babysit, parallel execution by default, much faster cold starts. Same guarantees, less waiting. And that speed isn't vanity: a check that runs on _every_ commit either stays fast or gets quietly disabled by the very people it's meant to protect. I've watched teams turn off hooks that took eight seconds. Make it instant and it survives.
+The usual tool is `pre-commit`, the Python one. I use [`prek`](https://github.com/j178/prek) instead, a Rust reimplementation that reads the same hook ecosystem but ships as a native binary. No Python runtime to babysit, parallel execution by default, much faster cold starts. Same guarantees, less waiting. Speed matters because a check that runs on _every_ commit either stays fast or gets quietly disabled by the people it's meant to protect. I've watched teams turn off hooks that took eight seconds. Make it instant and it survives.
 
 ### Same tools, same versions, via asdf
 
@@ -106,7 +104,7 @@ ignore = ["D203", "D213", "E501"]
 
 **Everything else**: [`actionlint`](https://github.com/rhysd/actionlint) for GitHub Actions workflows, [`markdownlint`](https://github.com/DavidAnson/markdownlint) for docs, [`commitlint`](https://github.com/conventional-changelog/commitlint) for commit messages.
 
-`actionlint` earns a special mention because it illustrates the whole thesis. GitHub Actions has no native dry-run. Without a local linter the loop is: push, wait for the runner, discover you misspelled an action input, fix, push again. That's the exact slow feedback loop I was complaining about with Jenkins in 2015, just relocated. actionlint collapses it to a sub-second local check that catches invalid inputs, bad `uses:` references, expression type errors, and shell mistakes inside `run:` steps before any of it reaches the server.
+`actionlint` illustrates the thesis well. GitHub Actions has no native dry-run. Without a local linter the loop is: push, wait for the runner, discover you misspelled an action input, fix, push again. That's the exact slow feedback loop I was complaining about with Jenkins in 2015, just relocated. actionlint collapses it to a sub-second local check that catches invalid inputs, bad `uses:` references, expression type errors, and shell mistakes inside `run:` steps before any of it reaches the server.
 
 ### Conventional Commits
 
@@ -118,15 +116,15 @@ fix(parser): handle empty email body
 chore(deps): bump ruff to 0.15.20
 ```
 
-Low friction, high payoff. The first benefit is easy to overlook: it forces developers to actually think about the commit message. The natural state of an unattended git history is `fix`, `fix2`, `debug`, `fix3`, `finalfix`, `finalfinalfix`, `finalfinalfix-for-real`, a stack of commits that tell you nothing about what changed or why. Conventional Commits makes that impossible. You can't type `type(scope): description` without first deciding whether this is a `feat` or a `fix`, and what part of the system it touched. The format does its real work before the message is even written. After that, the payoff compounds: `git log` becomes scannable at a glance, reviewers grasp intent before reading the diff, and automated changelogs become possible. No tooling lock-in either, it's just a naming format that works with any git client.
+The first benefit is easy to overlook: it forces developers to think about the commit message. The natural state of an unattended git history is `fix`, `fix2`, `debug`, `fix3`, `finalfix`, `finalfinalfix`, `finalfinalfix-for-real`, a stack of commits that tell you nothing about what changed or why. Conventional Commits makes that impossible. You can't type `type(scope): description` without first deciding whether this is a `feat` or a `fix`, and what part of the system it touched. The format does its real work before the message is even written. After that, `git log` becomes scannable at a glance, reviewers grasp intent before reading the diff, and automated changelogs become possible. No tooling lock-in either, it's just a naming format that works with any git client.
 
-## Layers 2 and 3: security as a gate, not a suggestion
+## Layers 2 and 3: security as a gate
 
 Some checks are too heavy for every commit and belong in CI. This splits into two layers. **Layer 2 runs on every pull request:** the scanners and the test suite, gating the merge. **Layer 3 runs on merge:** the container build-and-scan and the Terraform plan, producing the artifacts a deploy will use. This is the work you can't shift all the way left, and that's fine, it's what the shared environment is _for_.
 
 On this project that's a set of scanners covering different attack surfaces on purpose: an IaC scanner (Trivy) for Terraform misconfigurations, a secret scanner for leaked credentials, a dependency scanner for known CVEs, and a container scanner that checks Docker images before they're allowed near the registry. The overlap is intentional, defense in depth: different tools catch different things, and a container scan finds OS-level vulnerabilities that code scanners never see.
 
-The hard problem with scanners isn't running them, it's what you do with the false positives. The lazy answer is a blanket ignore, which rots into a scanner that catches nothing and reports green anyway. The answer I use is transparent suppression with a documented reason on every entry:
+Running scanners is easy. The hard problem is what to do with the false positives. The lazy answer is a blanket ignore, which rots into a scanner that catches nothing and reports green anyway. The answer I use is transparent suppression with a documented reason on every entry:
 
 ```toml
 [[suppression]]
@@ -142,17 +140,17 @@ reason = "glibc from Debian base image. No patch available yet."
 until = "2026-09-30"
 ```
 
-Never a silent skip, and never an eternal one. Two things make each entry honest. Every suppression says _why_, and gets grouped by category (app dependency with no upstream fix, OS package from the base image, genuine false positive, not exploitable at runtime). And every suppression has an `until` date, roughly a month out. When that date passes, the suppression stops applying and the build fails on the CVE again.
+Never a silent skip, and never an eternal one. Two things make each entry auditable. Every suppression says _why_, and gets grouped by category (app dependency with no upstream fix, OS package from the base image, genuine false positive, not exploitable at runtime). And every suppression has an `until` date, roughly a month out. When that date passes, the suppression stops applying and the build fails on the CVE again.
 
-That expiry is the whole trick. A reason without a deadline still rots, because nobody goes back to a passing build to re-examine why something was ignored eight months ago. The date forces the revisit: in a month the pipeline breaks, and you have to look again. Either an upstream fix has shipped and you delete the suppression, or it's still unresolved and you re-confirm it with a fresh date and, ideally, a fresh reason. A suppression file with reasons and expiry dates audits itself. A suppression file with bare CVE numbers is just technical debt nobody scheduled.
+The expiry is what makes it work. A reason without a deadline still rots, because nobody goes back to a passing build to re-examine why something was ignored eight months ago. The date forces the revisit: in a month the pipeline breaks, and you have to look again. Either an upstream fix has shipped and you delete the suppression, or it's still unresolved and you re-confirm it with a fresh date and, ideally, a fresh reason. A suppression file with reasons and expiry dates audits itself. A suppression file with bare CVE numbers is just technical debt nobody scheduled.
 
 Tests live here too. `pytest` with coverage, on every PR and push, gating every deployment, feeding a SonarQube quality gate that actually blocks the pipeline rather than decorating a dashboard. One principle I'd underline: **CI lint verifies, it never auto-fixes.** Auto-fixing is wonderful locally, but if CI silently rewrote your code you'd get changes that never appear on your machine. Locally, fix. In CI, only check.
 
 ## Layer 4: deployment as a human decision
 
-The last layer is the release itself, and the deliberate choice here is Continuous Delivery, not Continuous Deployment. Code is always deployable after merge, but the release is a human decision behind an approval gate. People blur these two: deployment ships every merged change to production automatically; delivery keeps you always ready to ship but leaves a person to pull the trigger. When your environments need approval trails, delivery is the honest choice.
+The last layer is the release itself, and the deliberate choice here is Continuous Delivery, not Continuous Deployment. Code is always deployable after merge, but the release is a human decision behind an approval gate. People blur these two: deployment ships every merged change to production automatically; delivery keeps you always ready to ship but leaves a person to pull the trigger. When your environments need approval trails, delivery is the right choice.
 
-The CI/CD is built from reusable workflows, a main orchestrator calling specialized sub-workflows parameterized by environment, so one change propagates everywhere instead of drifting across a dozen copy-pasted pipelines. (This is, almost exactly, the custom-DSL argument from the 2015 talk. Define the pipeline once, review it like code, reuse it everywhere. The syntax changed; the point didn't.) Terraform repos run tests, then security, then plan, and stop, apply happens only after merge with approval, using the saved plan artifact so what's applied is exactly what was reviewed. Code repos add a build-and-scan stage, because container images get vulnerability-scanned before they're allowed into ECR, with a temporary staging registry so unscanned images never touch production. AWS access is via OIDC with no static credentials anywhere, path-filtered triggers skip CI on unrelated changes, and an hourly job cleans up deployment runs stuck waiting on an approval that never came.
+The CI/CD is built from reusable workflows, a main orchestrator calling specialized sub-workflows parameterized by environment, so one change propagates everywhere instead of drifting across a dozen copy-pasted pipelines. (This is, almost exactly, the custom-DSL argument from the 2015 talk. Define the pipeline once, review it like code, reuse it everywhere. The syntax changed; the point didn't.) Terraform repos run tests, then security, then plan, and stop; apply happens only after merge with approval, using the saved plan artifact so what's applied is exactly what was reviewed. Code repos add a build-and-scan stage, because container images get vulnerability-scanned before they're allowed into ECR, with a temporary staging registry so unscanned images never touch production. AWS access is via OIDC with no static credentials anywhere, path-filtered triggers skip CI on unrelated changes, and an hourly job cleans up deployment runs stuck waiting on an approval that never came.
 
 ## The through-line
 
@@ -167,8 +165,8 @@ Each layer is more expensive than the one before it, so you fight to make the ea
 
 ## Same lesson, newer tools
 
-Here's what I find genuinely striking, and it's the reason I wanted to write this down rather than just give the talk a seventh time. I've now made this argument at a handful of companies and a handful of conferences, going back to a Jenkins-shaped world in 2015. In between, essentially everything on the slide has been replaced. Jenkins gave way to GitLab gave way to GitHub Actions. Groovy DSLs became YAML. Hand-rolled deploy scripts became ArgoCD and Flux and Spinnaker and back to plain pipelines. Ruff didn't exist; prek didn't exist; half the tools in this post are younger than that talk.
+I wanted to write this down rather than give the talk a seventh time, because so much has changed around an idea that hasn't. I've now made this argument at a handful of companies and a handful of conferences, going back to a Jenkins-shaped world in 2015. In between, essentially everything on the slide has been replaced. Jenkins gave way to GitLab gave way to GitHub Actions. Groovy DSLs became YAML. Hand-rolled deploy scripts became ArgoCD and Flux and Spinnaker and back to plain pipelines. Ruff didn't exist; prek didn't exist; half the tools in this post are younger than that talk.
 
 And the underlying concept has not moved. Push work left. Make feedback fast and local. Keep the shared, slow, expensive stages for the work that truly needs them. Put all of it in version control so it's reproducible for everyone, not just for whoever set it up.
 
-The tools are disposable. I've thrown away more CI systems than I can name, and I'll throw away the ones in this post too, eventually. The idea is the durable thing. If you take one sentence from this, make it the one from 2015 that I still can't improve on: the cheapest bug is the one that never leaves the laptop.
+The tools are disposable. I've thrown away more CI systems than I can name, and I'll throw away the ones in this post too, eventually. The sentence from 2015 that I still can't improve on: the cheapest bug is the one that never leaves the laptop.

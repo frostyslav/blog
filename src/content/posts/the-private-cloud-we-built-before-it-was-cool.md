@@ -12,10 +12,10 @@ tags:
   - dpdk
   - private-cloud
   - war-stories
-description: From 2016 to 2019 I helped build a private cloud on top of very early Kubernetes, with a drag-and-drop canvas, VMs running inside pods before Kata existed, and an enterprise-grade network layer I led, from GCP-style flat overlays to a 12-to-60 Gbps DPDK data path. The company is gone. The story shouldn't be.
+description: From 2016 to 2019 I helped build a private cloud on top of very early Kubernetes, with a drag-and-drop canvas, VMs running inside pods before Kata existed, and an enterprise-grade network layer I led, from GCP-style flat overlays to a 12-to-60 Gbps DPDK data path. The company is gone, so I'm writing it down.
 ---
 
-Between 2016 and 2019 I worked on a private cloud. Not a wrapper around someone else's cloud, an actual private cloud: bare metal servers, a Kubernetes control plane, and a product that let you drag workloads onto a canvas and watch them deploy. It was called CertaScale. The company doesn't exist anymore, so there's no product to sell you and no roadmap to defend. That's exactly why I want to write it down.
+Between 2016 and 2019 I worked on a private cloud: bare metal servers, a Kubernetes control plane, and a product that let you drag workloads onto a canvas and watch them deploy. It was called CertaScale. The company doesn't exist anymore, so there's no product to sell you and no roadmap to defend. That's exactly why I want to write it down.
 
 Some of what we did still isn't common in 2026, and we shipped it on a version of Kubernetes so early that half the primitives people take for granted today either didn't exist or didn't work. I led the team that built the network layer, the part I'm proudest of and the part I'm still a little salty about, for reasons I'll get to.
 
@@ -49,7 +49,7 @@ Enterprises don't want "a container gets some random cluster IP." They want the 
 - **VLANs**, so a project's traffic lives where the enterprise's segmentation says it should.
 - **QoS**, so voice traffic and bulk backups don't fight over the same pipe as equals.
 
-None of that is how Kubernetes networking thinks. Kubernetes wants a flat pod network and a service abstraction on top. Enterprises want VLAN 116 to behave like VLAN 116. Bridging those two worldviews was the whole job, and it's a whole series' worth of engineering. Here I'll just walk the map. The stops, in the order I'll write them up.
+None of that is how Kubernetes networking thinks. Kubernetes wants a flat pod network and a service abstraction on top. Enterprises want VLAN 116 to behave like VLAN 116. Bridging those two worldviews was the whole job, and it's a whole series' worth of engineering. Here I'll just walk the map, in the order I'll write it up.
 
 ### It started with a seven-day-old project
 
@@ -61,7 +61,7 @@ This was the ask, the reason the customer wanted us at all: static IPs, DHCP, VL
 
 ### A flat network, borrowed from GCP
 
-The idea I'm proudest of, and this one was our own architectural decision rather than a customer request: I took the flat-network model Google Cloud uses, where there's no subnet-wide L2 and the fabric just routes to each address, and rebuilt an equivalent on top of OVN and Kubernetes. We wanted it for live migration. If a workload's address isn't pinned to an L2 segment on one server, a VM can move between nodes and keep its IP. So the overlay became a global resource, and workloads got their addresses in a way that let them migrate seamlessly. How the addressing and migration actually worked is a post of its own.
+The idea I'm proudest of, and this one was our own architectural decision rather than a customer request: I took the flat-network model Google Cloud uses, where there's no subnet-wide L2 and the fabric just routes to each address, and rebuilt an equivalent on top of OVN and Kubernetes. We wanted it for live migration. If a workload's address isn't pinned to an L2 segment on one server, a VM can move between nodes and keep its IP. So the overlay became a global resource, and workloads got addresses that let them migrate between nodes. How the addressing and migration actually worked is a post of its own.
 
 ### When the company tried to become a 5G-edge box
 
@@ -77,9 +77,9 @@ Driving OVN means talking to its databases over the OVSDB protocol, across sever
 
 CertaScale doesn't exist. The code is gone or locked away. But the ideas were good, and several of them, VMs as first-class pod workloads, flat GCP-style overlays on Kubernetes, treating enterprise network semantics as a first-class concern instead of an afterthought, are still relevant. Writing them down is the closest thing to open-sourcing them I have left.
 
-## Should this be a series? Yes.
+## How the series is organized
 
-I tried to fit the whole thing into one post and it doesn't work. There's too much, and each piece deserves room. So here's how I'm breaking it up. This post is the overview. The rest go deep:
+I tried to fit the whole thing into one post and it didn't work. There's too much, and each piece deserves room. So here's how I'm breaking it up. This post is the overview. The rest go deep:
 
 1. **The private cloud we built before it was cool** (this one). What CertaScale was, why the network mattered, and how the pieces fit.
 2. **[Finding ovn-kubernetes when it was seven days old.](/posts/finding-ovn-kubernetes-when-it-was-seven-days-old/)** Contributing to a brand-new integration, learning OVS internals, and the Python-to-Go rewrite when the team changed.
@@ -89,4 +89,4 @@ I tried to fit the whole thing into one post and it doesn't work. There's too mu
 6. **[From 12 to 60 Gbps with DPDK, when we tried to become a 5G-edge box.](/posts/from-12-to-60-gbps-with-dpdk-when-we-tried-to-become-a-5g-edge-box/)** The pivot from private cloud to edge, and taking the data path out of the kernel: DPDK on OVS, hugepages, poll-mode drivers, and userspace-bound NICs.
 7. **[The OVSDB ORM I wasn't allowed to open-source.](/posts/the-ovsdb-orm-i-wasnt-allowed-to-open-source/)** What it did, why it mattered, and a bit of a eulogy.
 
-The network is the through-line of the whole series, so that's where I'm headed first. If that reads like a lot, it's because it was a lot. It ran for years and it worked. The next post starts where the whole network layer started: a repo that was seven days old, and the decision to build a private cloud's networking on top of it.
+The network is the through-line of the whole series, so that's where I'm headed first. It ran for years and it worked. The next post starts where the whole network layer started: a repo that was seven days old, and the decision to build a private cloud's networking on top of it.

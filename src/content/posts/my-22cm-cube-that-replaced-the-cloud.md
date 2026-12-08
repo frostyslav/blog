@@ -15,7 +15,7 @@ description: What started as a Synology NAS replacement turned into a full perso
 
 This started as a NAS. A Synology replacement, specifically. I wanted more control over my storage, didn't want to pay the Synology tax on hardware, and figured I'd build something myself. I followed [Brian Moses' DIY NAS 2025 guide](https://blog.briancmoses.com/2024/11/diy-nas-2025-edition.html) as a starting point, adapted it to my needs, and built the thing. Brian has since published a [2026 edition](https://blog.briancmoses.com/2025/11/diy-nas-2026-edition.html) as well, worth checking out if you're considering a build.
 
-That was the plan. What I ended up with is a personal server that runs my photos, my documents, my media, my passwords, my notes, my tasks, my recipes, my DNS, my genealogy tree, my retro games, my medical imaging, my genetic data, and a few dozen other things. It consumes about 31.5 watts. It's smaller than my UPS.
+That was the plan. What I ended up with is a personal server that runs my photos, my documents, my media, my passwords, my notes, my tasks, my recipes, my DNS, my genealogy tree, my retro games, my medical imaging, my genetic data, and a few dozen other things. Together with the router and modem it draws about 31.5 watts, and the server is smaller than my UPS.
 
 ## Table of contents
 
@@ -97,7 +97,7 @@ For authentication, **Authentik** sits in front of everything that's exposed ext
 
 ![](_nas-assets/public-access.png)
 
-The result: I can access everything from anywhere with proper authentication, and from inside the house it's fast because DNS sends me straight to the box.
+The result: I can access everything from anywhere with authentication, and from inside the house it's fast because DNS sends me straight to the box.
 
 ## Backups: aiming for 3-2-1
 
@@ -116,9 +116,9 @@ The gap: the mirror protects against a disk dying, and pCloud protects against l
 
 I tested alternatives for most of the core services before settling. A few picks that might save you time:
 
-**Immich over PhotoPrism.** I ran both. Immich is significantly more feature-rich: duplicate detection, AI-powered tagging, contextual photo search (genuinely impressive, you can search "beach sunset" and it finds the right photos), and face recognition. It also organizes files on disk by year/month/date, which makes backups straightforward. And when you edit metadata, Immich writes a sidecar file rather than modifying the original. Your source photos stay untouched.
+**Immich over PhotoPrism.** I ran both. Immich is more feature-rich: duplicate detection, AI-powered tagging, contextual photo search (you can search "beach sunset" and it finds the right photos), and face recognition. It also organizes files on disk by year/month/date, which makes backups straightforward. And when you edit metadata, Immich writes a sidecar file rather than modifying the original. Your source photos stay untouched.
 
-**OCIS over Nextcloud.** Speed. It's not even close. OCIS is written in Go, Nextcloud is PHP. The architecture is completely different too: OCIS is modular and Docker-native, where additional functionality ships as sidecar containers rather than plugins bolted onto a monolith. Nextcloud has a bigger community and more integrations, but for a file sync + collaboration setup, OCIS with Collabora is faster and cleaner to operate.
+**OCIS over Nextcloud.** Speed. It's not even close. OCIS is written in Go, Nextcloud is PHP. The architecture differs too: OCIS is modular and Docker-native, where additional functionality ships as sidecar containers rather than plugins bolted onto a monolith. Nextcloud has a bigger community and more integrations, but for a file sync + collaboration setup, OCIS with Collabora is faster and cleaner to operate.
 
 **Authentik over Authelia.** Authentik is more complex to set up, but gives you more power once it's running. Full identity provider with user management, application-specific policies, MFA enrollment flows, and a proper admin UI. Authelia is simpler and lighter if all you need is a forward-auth proxy, but I wanted the full SSO experience across all services, and Authentik delivers that.
 
@@ -171,7 +171,7 @@ At €51.52/month in replaced subscriptions, the hardware pays for itself in abo
 
 ## What I actually monitor
 
-Prometheus + Grafana + node-exporter are running, but I'll be honest: I don't have elaborate alerting dashboards for the NAS itself. What I mostly monitor is:
+Prometheus + Grafana + node-exporter are running, but I don't have elaborate alerting dashboards for the NAS itself. What I mostly monitor is:
 
 - **Power outages at my mother's home in Ukraine.** She has a couple of EcoFlow batteries, and given the current situation there, knowing when power goes out and comes back matters. I have a custom Go exporter for that.
 
@@ -185,6 +185,6 @@ The server itself is stable enough that I mostly check dashboards when something
 
 ## How it grew
 
-What started as "I want to replace my Synology" is now a full-blown personal server with over 70 containers covering media, productivity, health, security, and infrastructure. The Synology could do a fraction of this, and only with proprietary apps. Most cloud services I was paying for (Google Photos, Google Drive, various SaaS tools) have open-source alternatives that run fine on modest hardware. No GPU needed, and I own the data.
+The 70-plus containers now cover media, productivity, health, security, and infrastructure. The Synology could do a fraction of this, and only with proprietary apps. Most cloud services I was paying for (Google Photos, Google Drive, various SaaS tools) have open-source alternatives that run fine on modest hardware. No GPU needed, and I own the data.
 
 If you've been thinking about self-hosting but it seems overwhelming: start with one thing. For me it was storage. Then I added photos, then media, then documents, and each one made the next easier to justify. Most of the services run as TrueNAS community apps (one-click install, automatic updates), and anything not in their catalog I run through Portainer.

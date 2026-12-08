@@ -14,9 +14,9 @@ tags:
 description: "The sixth post in the CertaScale series. When private cloud proved a hard sell, the owners pivoted to 5G edge, and edge means line-rate on commodity hardware. Our kernel data path topped out around 12 Gbps on 100 Gbps NICs. Taking it out of the kernel with DPDK, hugepages, poll-mode drivers, and userspace-bound NICs got the same servers to roughly 60 Gbps."
 ---
 
-This is the sixth post in a series about [CertaScale](/posts/the-private-cloud-we-built-before-it-was-cool/), the private cloud I helped build between 2016 and 2019. The last four posts built up the network layer and [ran VMs as pods](/posts/running-vms-inside-pods-in-2016-before-kata-existed/) on top of it. This one is different in character. It's not about a feature we chose or a customer asked for. It's about a business pivot that landed a performance problem on my desk, and the several months I spent moving packets out of the kernel to solve it.
+This is the sixth post in a series about [CertaScale](/posts/the-private-cloud-we-built-before-it-was-cool/), the private cloud I helped build between 2016 and 2019. The last four posts built up the network layer and [ran VMs as pods](/posts/running-vms-inside-pods-in-2016-before-kata-existed/) on top of it. This one is different in character. It wasn't a feature we chose or a customer asked for. It came from a business pivot that landed a performance problem on my desk, and I spent several months moving packets out of the kernel to solve it.
 
-The number in the title is the whole story in miniature: same servers, same NICs, from about 12 Gbps to roughly 60 Gbps. No new hardware, just a fundamentally different way of moving packets.
+The number in the title is the whole story: same servers, same NICs, from about 12 Gbps to roughly 60 Gbps, by moving packets a different way.
 
 ## Table of contents
 
@@ -30,13 +30,13 @@ There was one catch, and it was mine to deal with. Edge networking means line-ra
 
 ## Why the kernel path tops out
 
-Our packets took the ordinary route a Linux host takes. A NIC receives a frame, raises an interrupt, the kernel's network stack processes it, the packet crosses the boundary from kernel space into user space where Open vSwitch and the rest of our data path live, gets switched, and crosses back to go out. For a private cloud that was fine. For line-rate on fast NICs it is not, and the reasons are structural, not a matter of tuning:
+Our packets took the ordinary route a Linux host takes. A NIC receives a frame, raises an interrupt, the kernel's network stack processes it, the packet crosses the boundary from kernel space into user space where Open vSwitch and the rest of our data path live, gets switched, and crosses back to go out. For a private cloud that was fine. For line-rate on fast NICs it is not, and the reasons are structural:
 
 - **Interrupts.** At high packet rates the interrupt load alone becomes a problem. Every packet, or every small batch, is an interrupt, a context switch, and a trip through the scheduler. The CPU spends its time being interrupted instead of doing work.
 - **Copies and context switches.** Moving a packet from kernel space to user space and back costs copies and mode switches. At a few packets that's nothing. At tens of millions of packets per second it's the entire budget.
 - **Per-packet overhead dominates.** At 100 Gbps with small frames you have on the order of a few nanoseconds per packet. That's tens of CPU cycles. The kernel's general-purpose path, built to be correct and fair across every kind of traffic, can't do its bookkeeping that fast.
 
-On the 100 Gbps COTS servers we were testing on, all of that added up to a ceiling of around 12 Gbps through the kernel. The NICs could do far more; the kernel path couldn't feed them. And you can't interrupt your way to line rate. Past a certain point you stop trying to make the layer faster and start asking whether you need it at all. We didn't. The fix was to delete the kernel from the data path, not tune it.
+On the 100 Gbps COTS servers we were testing on, all of that added up to a ceiling of around 12 Gbps through the kernel. The NICs could do far more; the kernel path couldn't feed them. Past a certain point you stop making the layer faster and ask whether you need it at all. We didn't, so the fix was to delete the kernel from the data path.
 
 ## The idea: get out of the kernel entirely
 
@@ -147,12 +147,12 @@ That last point matters more than it looks. Once you commit to a userspace data 
 
 The benefit was the 5x, and for an edge box that's the difference between a product and a demo. At 12 Gbps the appliance couldn't credibly sit in a carrier's path; a single busy interface would have swamped it, and the pitch collapses the moment a customer runs a real traffic test. At 60 it could carry the aggregated load of the virtualized network functions the box was meant to host and still have headroom, on hardware you could buy from any vendor. That's what made the pitch real: throughput that had previously implied expensive specialized gear, on commodity servers.
 
-The honest accounting has a cost column too. You burn CPU cores on polling whether or not traffic is flowing, so an idle box runs hot. You give up the kernel's conveniences and have to re-implement bonding, load balancing, and routing in OVS and OVN. You take on hard operational requirements: IOMMU on, hugepages reserved, NICs bound at boot, NUMA respected. And you make the machine's fastest interfaces invisible to every ordinary Linux tool, which is its own kind of operational tax. None of that is a reason not to do it. It's the price of line rate, and for the edge box the customer was trying to become, it was worth paying.
+The accounting has a cost column too. You burn CPU cores on polling whether or not traffic is flowing, so an idle box runs hot. You give up the kernel's conveniences and have to re-implement bonding, load balancing, and routing in OVS and OVN. You take on hard operational requirements: IOMMU on, hugepages reserved, NICs bound at boot, NUMA respected. And you make the machine's fastest interfaces invisible to every ordinary Linux tool, which is its own kind of operational tax. None of that is a reason not to do it. It's the price of line rate, and for the edge box the customer was trying to become, it was worth paying.
 
 ## The part that lingers
 
-I said this post was different in character. The network layer up to this point was work I'd argue was elegant: meeting enterprise networks on their terms, borrowing a routing model from the big clouds, making VMs migrate like pods. This was not elegant. It was a response to a business pivot I didn't pick, chasing a market that may or may not have been real, and the engineering was closer to demolition than design: rip the packets out of the kernel, then spend months fixing everything that assumed they'd stay there.
+I said this post was different in character. The network layer up to this point was work I'd argue was elegant: meeting enterprise networks on their terms, borrowing a routing model from the big clouds, making VMs migrate like pods. This was not elegant. It responded to a business pivot I didn't pick, in a market that may or may not have been real, and the engineering was closer to demolition than design: rip the packets out of the kernel, then spend months fixing everything that assumed they'd stay there.
 
-But it worked, completely, and getting that much more out of hardware you already own by refusing to accept the operating system's answer is a satisfying kind of win. It's also the most transferable lesson in the series. The instinct on a ceiling is to tune the layer you're stuck in; the move that actually paid off was deleting it. Sometimes the fast path is the one that goes around.
+But it worked, and getting five times the throughput out of hardware we already had by refusing the operating system's answer was satisfying. It's also the most transferable lesson in the series: the instinct on a ceiling is to tune the layer you're stuck in, and the move that paid off was deleting it.
 
-The [next post](/posts/the-ovsdb-orm-i-wasnt-allowed-to-open-source/) is the last technical one, and it's the piece of this whole project I'm still not over. Driving OVN means talking to its databases over OVSDB, several of them, by hand, everywhere. So I built an ORM over that multi-database world, so our Go code worked with logical switches, routers, ports, and NAT rules as objects instead of raw protocol calls. It was some of the best work in the project. I wanted to open-source it, the company said no, and it died with the company. That post is a walkthrough, and a bit of a eulogy.
+The [next post](/posts/the-ovsdb-orm-i-wasnt-allowed-to-open-source/) is the last technical one, and the piece of this project I'm still not over: an ORM over OVN's OVSDB databases, which the company wouldn't let me open-source.

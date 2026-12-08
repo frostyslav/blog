@@ -28,7 +28,7 @@ One day my manager came to me and said, more or less: you are now responsible fo
 
 Here's where my head was at that moment. I knew what each of those words meant _separately_. I knew what software was. I'd worked as a network engineer before this, so I knew networks, protocols, and VLANs thoroughly, the administration side especially. But "Software-Defined Network," as a thing I was now supposed to build from whatever the last team had left behind? I had no idea what I was supposed to do.
 
-That's the real starting line for this series. Not a confident architect surveying his options, but one person who'd just been handed a failed project and a title, googling in mild panic.
+That's the real starting line for this series: one person who'd just been handed a failed project and a title, googling in mild panic.
 
 ## The week I spent on a broken Vagrant file
 
@@ -46,11 +46,11 @@ So I did what you do. I panicked a little, and I started googling.
 
 ## What the job actually was
 
-Once the panic settled into a to-do list, the shape of the real problem was clear enough. CertaScale needed workloads to sit on the customer's real network: static and DHCP addressing, VLANs, QoS, the works. Kubernetes in 2016 did not think that way. The networking model was "every pod gets an IP from a flat cluster range, and services abstract over that." Fine for a stateless web app. Useless if what you need is for a workload to land on VLAN 116 with a fixed address the customer's firewall already knows about.
+Once the panic settled into a to-do list, the shape of the problem was clear enough. CertaScale needed workloads to sit on the customer's real network: static and DHCP addressing, VLANs, QoS, the works. Kubernetes in 2016 did not think that way. The networking model was "every pod gets an IP from a flat cluster range, and services abstract over that." Fine for a stateless web app. Useless if what you need is for a workload to land on VLAN 116 with a fixed address the customer's firewall already knows about.
 
 So the job was really "give Kubernetes an enterprise network." And the first real decision inside that job was the one that scared me: what do we build on? Write our own SDN from scratch, or find something to stand on?
 
-Writing your own software-defined network is a great way to spend three years and still not have VLANs working right. Given where I was starting from, one inherited bridge and a network engineer's instincts, doing it all myself wasn't a plan. It was a way to fail slower than the last team. I wanted a foundation that already understood logical switches, logical routers, and the messy realities of getting packets across real hardware, so my team could spend its time on the Kubernetes integration and the enterprise features instead of reimplementing L2 and L3 from first principles.
+Writing your own software-defined network is a great way to spend three years and still not have VLANs working right. Given where I was starting from, one inherited bridge and a network engineer's instincts, doing it all myself was a way to fail slower than the last team. I wanted a foundation that already understood logical switches, logical routers, and the messy realities of getting packets across real hardware, so my team could spend its time on the Kubernetes integration and the enterprise features instead of reimplementing L2 and L3 from first principles.
 
 ## Finding it
 
@@ -66,7 +66,7 @@ When I found the repo, it was about a week past that. There was almost nothing i
 
 The reasoning that made it a yes:
 
-- **The hard part was already solved by OVN.** The logical-network abstraction, the flow generation, the plumbing into OVS on each host, that's the genuinely difficult engineering, and it existed and worked. `ovn-kubernetes` was "only" the glue between Kubernetes and that machinery. Glue I could write.
+- **The hard part was already solved by OVN.** The logical-network abstraction, the flow generation, the plumbing into OVS on each host, that's the difficult engineering, and it existed and worked. `ovn-kubernetes` was "only" the glue between Kubernetes and that machinery. Glue I could write.
 - **Being early meant I could shape it.** A week-old project has no entrenched opinions. If I needed it to do something our way, I could contribute that upstream rather than fork and diverge.
 - **The alternative was worse.** I'd already seen it: a Vagrant file that made a bridge. Every other real option was either a heavier SDN that didn't map cleanly onto how we wanted addressing to work, or building it all ourselves from that inherited bridge. Standing on OVN was less risk than either, even accounting for the youth of the integration.
 
@@ -76,7 +76,7 @@ So I started contributing.
 
 For a while it was just me. The tax on being this early is that there's no documentation written for newcomers, because there are no newcomers yet. To be useful I had to understand how OVN works underneath, not just call it.
 
-Here's how thin the documentation was: at one point the thing I contributed back was the architecture diagram for the project's own README. [That's PR #47, "Add overlay diagram to README.md,"](https://github.com/ovn-kubernetes/ovn-kubernetes/pull/47) merged in September 2017. For a while, the project's explanation of how it fit together, for the next person who showed up, was a picture I drew. That tells you how early this was.
+Here's how thin the documentation was: at one point the thing I contributed back was the architecture diagram for the project's own README. [That's PR #47, "Add overlay diagram to README.md,"](https://github.com/ovn-kubernetes/ovn-kubernetes/pull/47) merged in September 2017. For a while, the project's explanation of how it fit together, for the next person who showed up, was a picture I drew.
 
 ![The overlay diagram I contributed to the ovn-kubernetes README. On the left, the Kubernetes pod-creation flow: Kube API to Kube Scheduler to Pod, with an OVN-K8S Watcher reading events from the API stream, generating a MAC address, creating a logical port on the OVN switch, and annotating pod metadata with MAC, IP, and gateway. Below, the OVN-K8S CNI driver assigns the address and wires the pod interface into Open vSwitch. On the right, the OVN logical topology: a K8S switch and router, a Join switch, and an External switch and router handling SNAT and DNAT out to the external network, all sitting on the openvswitch integration bridge. A legend distinguishes traffic flow, web API calls, routes, and host-visible versus virtual interfaces.](_certascale-assets/ovn-kubernetes-overlay-diagram.png)
 
@@ -100,18 +100,18 @@ This is one of those forks where the "correct" engineering answer and the "corre
 
 We moved to Go.
 
-In hindsight it looks visionary, because Go went on to win cloud infrastructure decisively. Kubernetes itself is Go; the client libraries you want for watching the API are Go; the ecosystem we were living in was becoming a Go ecosystem. But it wasn't a grand bet on the industry. It was a more boring and more useful kind of decision: **build it in the language your team is actually good at.** The industry trend just happened to agree with us later.
+In hindsight it looks visionary, because Go went on to win cloud infrastructure. Kubernetes itself is Go, the client libraries you want for watching the API are Go, and the tooling around them was becoming Go too. But it wasn't a bet on the industry. It was a simpler decision: **build it in the language your team is actually good at.** The industry trend agreed with us later.
 
-The rewrite wasn't glamorous. It was the usual reality of porting: re-deriving behavior that was implicit in the old code, finding the couple of places where something worked by accident, and coming out the other side with something the team understood top to bottom because they'd rebuilt it themselves. That last part turned out to be worth as much as the language switch.
+The rewrite was ordinary porting work: re-deriving behavior that was implicit in the old code, finding the couple of places where something worked by accident, and coming out the other side with something the team understood top to bottom because they'd rebuilt it themselves. That last part turned out to be worth as much as the language switch.
 
 ## What this bought us
 
-Standing on OVN, and contributing to the integration rather than reinventing it, is what let a small team punch above its weight. We didn't spend our years reimplementing logical switching. We spent them on the parts that were actually our product: the [GCP-style flat network](/posts/the-private-cloud-we-built-before-it-was-cool/), the enterprise addressing and VLANs and QoS, and eventually [an ORM over the OVSDB databases](/posts/the-private-cloud-we-built-before-it-was-cool/) so our Go code could treat all of this as objects instead of raw protocol calls.
+Standing on OVN, and contributing to the integration rather than reinventing it, is what let a small team do more. We didn't spend our years reimplementing logical switching. We spent them on the parts that were actually our product: the [GCP-style flat network](/posts/a-flat-network-gcp-style-on-early-kubernetes/), the enterprise addressing and VLANs and QoS, and eventually [an ORM over the OVSDB databases](/posts/the-ovsdb-orm-i-wasnt-allowed-to-open-source/) so our Go code could treat all of this as objects instead of raw protocol calls.
 
 All of that sat on the decision made in front of a week-old repo.
 
 ## The lesson, if there is one
 
-Betting on something this early isn't reckless if you're honest about _which_ part is risky. The risk in `ovn-kubernetes` wasn't the hard networking, OVN had that. The risk was that a young glue project might stall, and that risk I could absorb, because I was willing to be one of the people writing the glue. "This doesn't exist yet" is a reason to walk away when you need it to already exist. It's a reason to lean in when you're prepared to help build it.
+Betting on something this early is reasonable if you're clear about _which_ part is risky. The hard networking was OVN's job. The risk in `ovn-kubernetes` was that a young glue project might stall, and I could absorb that, because I was willing to be one of the people writing the glue. "This doesn't exist yet" is a reason to walk away when you need it to already exist. It's a reason to lean in when you're prepared to help build it.
 
-The [next post](/posts/giving-kubernetes-an-enterprise-network/) gets concrete about what the customer actually asked for, and what this foundation had to deliver first: an enterprise network. Static and DHCP addressing, VLANs, and QoS that behaved the way their existing network already did, on a version of Kubernetes that wanted nothing to do with any of it. The flat network came later, and for a different reason: not a customer request, but an architectural call to move VMs seamlessly between nodes. But that's the post after.
+The [next post](/posts/giving-kubernetes-an-enterprise-network/) covers what the customer actually asked for: an enterprise network. Static and DHCP addressing, VLANs, and QoS that behaved the way their existing network already did, on a version of Kubernetes that wanted nothing to do with any of it. The flat network came later, for a different reason: an architectural call to move VMs between nodes, not a customer request.

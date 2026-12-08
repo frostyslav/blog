@@ -18,7 +18,7 @@ This is the third post in a series about [CertaScale](/posts/the-private-cloud-w
 
 ## Table of contents
 
-## The ask was the network, not the cloud
+## The ask was the network
 
 One fact shaped every decision in this layer: our customer wasn't the enterprise whose network we had to fit into. Our customer was building a _private cloud product_, and their whole pitch was that it would drop cleanly into the networks of _their_ enterprise customers. So we weren't integrating with one network we could study for months. We were building something that had to integrate, out of the box, with whatever a large enterprise already had: VLANs, addressing plans, firewall rules, and QoS policies tuned over years, none of which we'd get to see in advance.
 
@@ -35,7 +35,7 @@ Bridging that gap was the job, and one principle drove every decision: meet the 
 The first distinction that mattered was underlay versus overlay, because a workload might need either.
 
 - **Underlay** means the pod sits directly on a real VLAN, with an address from that VLAN's subnet, reachable by everything else on that VLAN the same way a physical host would be. This is what you want when a workload has to be a first-class citizen of the enterprise's existing network.
-- **Overlay** means a virtual network we manage on top, for workloads that talk mostly to each other and only need controlled access outward. (That's the [flat network](/posts/the-private-cloud-we-built-before-it-was-cool/), and it gets its own post, because the reasons we built it are a different story.)
+- **Overlay** means a virtual network we manage on top, for workloads that talk mostly to each other and only need controlled access outward. (That's the [flat network](/posts/a-flat-network-gcp-style-on-early-kubernetes/), and it gets its own post, because the reasons we built it are a different story.)
 
 ![Two side-by-side panels comparing the two modes. On the left, underlay (native): a pod with address 10.250.116.20 connects down through an OVN localnet port tagged VLAN 116 to the physical fabric on VLAN 116 (10.250.116.0/24), reachable like any physical host on the enterprise's VLAN. On the right, overlay: a pod with an overlay address connects down through a managed overlay (a virtual, global resource) to a gateway doing NAT for controlled egress, so pods talk to each other and reach out only through the gateway.](_certascale-assets/underlay-vs-overlay.svg)
 
@@ -106,7 +106,7 @@ router (rt-vlan116-...)
         type: "snat"
 ```
 
-The syntax doesn't matter here. What matters is that OVN already understood VLAN-tagged connections to physical networks. We didn't have to invent VLAN handling; we had to translate "this pod wants VLAN 116" into the OVN objects that make it real, then let ovn-northd and ovn-controller push it down to OpenFlow rules on each node. This is the leverage the previous post was about. The hard networking was already solved, and our job was mapping Kubernetes intent onto it.
+The syntax doesn't matter. OVN already understood VLAN-tagged connections to physical networks. We didn't have to invent VLAN handling; we had to translate "this pod wants VLAN 116" into the OVN objects that make it real, then let ovn-northd and ovn-controller push it down to OpenFlow rules on each node. This is what the previous post bet on: the hard networking was already solved, and our job was mapping Kubernetes intent onto it.
 
 ## Addressing: static and DHCP, because the enterprise uses both
 
@@ -116,11 +116,11 @@ Enterprises assign addresses two ways, and a workload had to support either.
 
 **DHCP** is for everything else, the workloads that just need _an_ address on the right VLAN and don't care which. The enterprise expectation carries a catch: a DHCP address should behave like a real DHCP lease, handed out by something that looks like a DHCP server on that segment.
 
-For plain container workloads, honoring the declared address is straightforward, because we control the pod's network namespace and can configure the interface directly. Virtual machines were the hard case, and they shaped the design. You can't reach inside a guest VM to configure its interface; the guest brings itself up. So for VMs, DHCP wasn't a convenience, it was the mechanism. We ran a DHCP server inside OVN for the VM's segment, and the guest's own DHCP client picked up the address, gateway, and routes exactly as it would on a physical network. From inside the VM, booting on our cloud was indistinguishable from booting on a real DHCP-served enterprise LAN.
+For plain container workloads, honoring the declared address is straightforward, because we control the pod's network namespace and can configure the interface directly. Virtual machines were the hard case, and they shaped the design. You can't reach inside a guest VM to configure its interface; the guest brings itself up. So for VMs, DHCP was the mechanism. We ran a DHCP server inside OVN for the VM's segment, and the guest's own DHCP client picked up the address, gateway, and routes exactly as it would on a physical network. From inside the VM, booting on our cloud was indistinguishable from booting on a real DHCP-served enterprise LAN.
 
 ## QoS: don't invent a scheme, implement the standard
 
-QoS is where the "speak their language" principle paid off most cleanly. There was a real temptation to invent something, and a better option not to.
+QoS is where the "speak their language" principle paid off most cleanly. The temptation was to invent a scheme.
 
 Enterprise networks classify traffic using [Differentiated Services](https://tools.ietf.org/html/rfc4594) (DiffServ), encoding a class into the 6-bit DSCP field of the IP header. [RFC 4594](https://tools.ietf.org/html/rfc4594) defines a standard set of service classes and what each is for. Network engineers already think in these terms, and their switches and routers are already configured around them. So instead of designing a CertaScale QoS model, we implemented RFC 4594 directly inside the OVN logical switches, setting the DSCP field on traffic according to the class each interface declared.
 
@@ -145,7 +145,7 @@ You picked one per interface with the `service_class` field you saw in the annot
 
 ![The QoS flow, left to right. A pod interface declares service_class "lowlatency" in its annotation. The OVN logical switch, a CertaScale-built piece, sets the DSCP field per RFC 4594. The resulting packet carries DSCP 22 (AF23). It arrives at the enterprise core switch, which is already configured for RFC 4594 and treats DSCP 22 correctly. Because the DSCP values are the RFC's rather than ours, the enterprise's existing policy applies to our pods' traffic with no changes on their side and no trust in a CertaScale model required.](_certascale-assets/qos-dscp-flow.svg)
 
-That's the payoff of not inventing a scheme. The DSCP values weren't ours; they're the RFC's. When a packet from one of our pods hit an enterprise's core switch, that switch treated it correctly because it was already configured for RFC 4594, and always had been. We didn't ask anyone to trust our QoS model. We spoke the one they already ran.
+That's the payoff of not inventing a scheme. The DSCP values weren't ours; they're the RFC's. When a packet from one of our pods hit an enterprise's core switch, that switch treated it correctly because it was already configured for RFC 4594, and always had been. We spoke the QoS model they already ran.
 
 ## The principle, restated
 
@@ -157,4 +157,4 @@ Every decision in this layer came back to the same instinct: whatever enterprise
 
 None of it required an enterprise's network team to learn a new model. A pod showed up on VLAN 116 with the right address and the right DSCP markings, and from the network's point of view it was just another well-behaved host. That's what made the product sellable into organizations that are, rightly, conservative about their networks, and it's what let our customer promise "it integrates with your existing network" and mean it.
 
-The [next post](/posts/a-flat-network-gcp-style-on-early-kubernetes/) inverts this philosophy. Where this one is about faithfully obeying whatever enterprise network we land in, the next is about a network model we chose ourselves, borrowed from how Google Cloud does addressing, for a capability nobody had put in the requirements but everyone wanted once they saw it: moving virtual machines between nodes without them noticing.
+The [next post](/posts/a-flat-network-gcp-style-on-early-kubernetes/) inverts this philosophy. Where this one obeys whatever enterprise network we land in, the next covers a network model we chose ourselves, borrowed from how Google Cloud does addressing, for a capability nobody had put in the requirements: moving virtual machines between nodes without them noticing.
