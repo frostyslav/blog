@@ -4,7 +4,7 @@ export default defineAstroPaperConfig({
   site: {
     url: "https://blog.rostyslav.eu/",
     title: "Works on My Machine",
-    description: "Thoughts, notes, and things I am building.",
+    description: "Projects I've worked on, the decisions behind them, and what went wrong.",
     author: "Rostyslav Fridman",
     profile: "https://cv.rostyslav.eu/",
     ogImage: "default-og.jpg",
