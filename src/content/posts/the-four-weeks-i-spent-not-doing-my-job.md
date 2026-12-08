@@ -13,7 +13,7 @@ tags:
 description: "Another semi-management story. On an AWS ProServe engagement, a big four partner had already owned the project for six months, and they wanted us nowhere near the real work. My first instinct was to push for a seat at the decision-making table, and that instinct was the problem. Here is what four weeks of deliberately not doing my job cost, the technical debt I watched pile up, and why the trust-building turned out to be the work itself."
 ---
 
-Most of what I write here is about systems. This one is about four weeks I spent not doing the job I was brought in to do, on purpose, while the problems I'd eventually have to fix piled up in front of me. I didn't plan it that way. I had to be wrong first.
+This one is about four weeks I spent not doing the job I was brought in to do, on purpose, while the problems I'd eventually have to fix piled up in front of me. I didn't plan it that way.
 
 ## Table of contents
 
@@ -61,7 +61,7 @@ This was not free. Deferring meant watching decisions get made that I'd have mad
 
 I signed up for that cost on purpose, and that was the hard part. I wasn't tolerating the debt because I couldn't see it. I was tolerating it because being right loudly and early would have cost more than the debt did.
 
-And it cost me something harder to put on a ledger. I came to do the work, not play politics. I had opinions about the architecture that were correct and useful, and I sat on them, week after week, to manage a group of people's feelings about my presence. I spent almost a month proving I wasn't there to steal anyone's work, before anyone would let me do any. Described in advance, that sounds absurd. It wasn't. It was the job. I just hadn't understood that yet.
+And it cost me something harder to put on a ledger. I came to do the work, not play politics. I had opinions about the architecture that were correct and useful, and I sat on them, week after week, to manage a group of people's feelings about my presence. I spent almost a month proving I wasn't there to steal anyone's work, before anyone would let me do any. Described in advance, that sounds absurd, but it was the job. I just hadn't understood that yet.
 
 ## There was no turning point
 

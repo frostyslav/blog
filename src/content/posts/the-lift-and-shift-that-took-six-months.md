@@ -11,12 +11,12 @@ tags:
   - ssm
   - vector
   - war-stories
-description: "On paper it was the simplest kind of cloud migration: move one third-party server to a VM in AWS, same software, newer version. It took six months. The move was never the problem. The software assumed an environment that has mostly disappeared, the vendor who alone was allowed to install it couldn't operate the OS it ran on, and everything an operable system needs (readable logs, a health signal, automatic recovery) had to be built from the outside, around a box we weren't allowed to open."
+description: "On paper it was the simplest kind of cloud migration: move one third-party server to a VM in AWS, same software, newer version. It took six months, because the software assumed an environment that has mostly disappeared and everything an operable system needs had to be built from the outside, around a box we weren't allowed to open."
 ---
 
 The line that set the tone for the whole project showed up in a log file. The application refused to start on the new server and offered nothing but `unknown host`. This was supposed to be the easy part: move one third-party server to a virtual machine in AWS, same software, one version newer. A lift-and-shift, the kind of task you scope in days.
 
-It took six months, and none of that time went into the move. Most of it went into being the one person who understood the machine, for software that was never built to run on one like it. What follows is how a task scoped in days unfolded into that.
+It took six months, and none of that time went into the move. Most of it went into being the one person who understood the machine, for software that was never built to run on one like it.
 
 ## Table of contents
 
@@ -37,7 +37,7 @@ The fix was one line. I added the host's own name and address to `/etc/hosts`:
 10.0.20.35   ip-10-0-20-35
 ```
 
-The service started immediately. A day of support tickets, a bind-address red herring, and a tour through deprecated networking tools, all closed out by a mapping the software should never have needed and that any cloud VM lacks by default.
+The service started immediately. A day of support tickets and a tour through deprecated networking tools, all closed out by a mapping the software should never have needed and that any cloud VM lacks by default.
 
 I'm not writing this to dunk on the consultant. He was doing his job with the knowledge he had. The problem was structural, and it's the same one that shaped everything after: we were accountable for a system that only the vendor could install, and the vendor could not operate the operating system it ran on. That gap, between who owns the outcome and who can actually touch the machine, is where the six months went.
 
@@ -72,7 +72,7 @@ The next surprises came out of the networking, and both trace back to the same r
 
 First, the ports. Instead of a small, well-known set, the application listens on a sprawl of arbitrary high ports, a different one per internal service and per environment, hardcoded into its configuration. Every one had to be discovered, written into firewall requests, and matched exactly on both the cloud security groups and the on-prem firewall. There's no documented "here are the three ports you need." There's a spreadsheet you assemble by reading config files.
 
-Second, and more expensively, the direction of traffic. The initial understanding from the vendor side was that the server only needed to be _reached_ by the on-prem systems, inbound only, and the whole network design was drawn on that basis. Partway through, it turned out the application also needs to _initiate_ connections back to on-prem. That single correction rippled through everything: new firewall rules in the other direction, NAT arrangements, security-group changes, and a rethink of the network path, all of it landing well after the point where it should have been settled. The change wasn't hard technically. It was expensive because it arrived late and invalidated decisions we'd already made.
+Second, and more expensively, the direction of traffic. The initial understanding from the vendor side was that the server only needed to be _reached_ by the on-prem systems, inbound only, and the whole network design was drawn on that basis. Partway through, it turned out the application also needs to _initiate_ connections back to on-prem. That single correction rippled through everything: new firewall rules in the other direction, NAT arrangements, security-group changes, and a rethink of the network path, all of it landing well after the point where it should have been settled. The change wasn't hard technically, but it arrived late and invalidated decisions we'd already made.
 
 ## Silent death
 
@@ -102,7 +102,7 @@ So we designed the box specifically so that a fresh instance is cheap and the ve
 - **The vendor's install and data live on separate EBS volumes.** The application and its state sit on data volumes rather than the root volume. On upgrade, those volumes detach from the old instance and reattach to the new one, so the vendor's hand-installation comes across intact and nobody has to reinstall anything.
 - **The observability and self-healing scaffolding is delivered as re-appliable configuration.** The agents, health checks, alarms, and restart automation are pushed to the instance idempotently rather than hand-configured, so they re-apply themselves to the new box.
 
-With that split, an OS upgrade becomes routine: provision a new instance from the newer image, let user-data lay down the prerequisites, move the data volumes over, and let the configuration re-apply. The one thing we can't fully automate, the vendor's own installer, is also the one thing we arranged never to have to run again, because it lives on a volume that outlives the instance. Here the automation isn't a nicety. It's what turns a mandatory-reprovision upgrade from a repeat of the original six months into a routine swap.
+With that split, an OS upgrade becomes routine: provision a new instance from the newer image, let user-data lay down the prerequisites, move the data volumes over, and let the configuration re-apply. The one thing we can't fully automate, the vendor's own installer, is also the one thing we arranged never to have to run again, because it lives on a volume that outlives the instance. Here the automation is what turns a mandatory-reprovision upgrade from a repeat of the original six months into a routine swap.
 
 ## Expectation versus reality
 
@@ -114,10 +114,8 @@ The left side is what everyone agreed to. The right side is what it took, and ne
 
 ## What it came down to
 
-- **A lift-and-shift is only as simple as the software you're lifting.** Moving the VM was days of work. Making the thing on it operable in a modern environment took six months, because the software assumed an environment that has largely disappeared.
-- **When ownership and access are split, the gap becomes the project.** We owned whether the system worked in production, only the vendor could install it, and the vendor couldn't operate the host. Everything hard lived in that gap.
 - **Operability you don't get from the vendor, you build from the outside.** Logs by tailing scattered files, metrics by scraping a `curl` endpoint, recovery by wrapping the process in a health-check-and-restart loop. You can't fix a black box, but you can surround it with one that behaves.
 - **A black box's assumptions become your architecture.** Its hardcoded ports turn into your firewall rules. Its undocumented need to dial outbound turns into your late redesign. You inherit every decision the vendor never bothered to write down.
-- **The pet-versus-cattle line can fall in the wrong place.** The application is a pet you can't rebuild, and the OS image is cattle you're forced to replace just to upgrade at all. When your only upgrade path is reprovisioning, deciding what lives on the disposable instance and what outlives it is the whole game.
+- **The pet-versus-cattle line can fall in the wrong place.** When the only upgrade path is reprovisioning, the real decision is what lives on the disposable instance and what outlives it.
 
-The one-line `/etc/hosts` fix is the whole story in miniature. A trivial, well-understood problem, invisible to the people who owned the software and obvious to anyone who actually understood the machine. That's what the six months bought: a system that anyone can rebuild, wrapped around a box only the vendor could install and only we could keep alive.
+The one-line `/etc/hosts` fix sums up the whole project. A trivial, well-understood problem, invisible to the people who owned the software and obvious to anyone who actually understood the machine. That's what the six months bought: a system that anyone can rebuild, wrapped around a box only the vendor could install and only we could keep alive.

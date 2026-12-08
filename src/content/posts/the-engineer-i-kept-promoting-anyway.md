@@ -10,7 +10,7 @@ tags:
   - war-stories
   - hiring
   - careers
-description: "A management story instead of an architecture one. I found Andrew in our company's training lab and over four years promoted him from student to architect. He was reliable, independent, technically excellent, and great with peers and customers. He was also, to exactly one person, a persistent pain: me. The Friday-evening complaint calls, the mailing list he quietly unsubscribed from to needle me, the HR conversation that backfired, and the promotion committee that needed an architect I happened to be. How I learned to manage for the team's output and not for my own comfort."
+description: "A management story instead of an architecture one. I found Andrew in our company's training lab and over four years promoted him from student to architect. He was reliable, independent, technically excellent, and great with peers and customers. He was also, to exactly one person, a persistent pain: me."
 ---
 
 Most of what I write here is about systems. This one is about a person, because the hardest thing I did in those years wasn't a network or a migration. It was managing one engineer who was excellent at his job and, to exactly one person in the company, a genuine pain. That person was me.
@@ -85,7 +85,7 @@ He recognized them instantly. Of course he did. He sat there and sweated through
 
 He passed. He became an architect.
 
-We never acknowledged, not then and not after, that the scenarios were his. It didn't need saying. I think that unspoken thing was the most honest conversation the two of us ever had.
+We never acknowledged, not then and not after, that the scenarios were his. It didn't need saying. I think that unspoken thing was the clearest conversation the two of us ever had.
 
 ## What it came down to
 

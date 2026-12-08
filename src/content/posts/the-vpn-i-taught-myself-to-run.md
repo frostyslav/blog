@@ -12,7 +12,7 @@ tags:
   - chef
   - devops
   - configuration-management
-description: "My first proper consultancy project, in 2012, was a VPN service called PrivateWiFi. Hundreds of servers provisioned by hand, an API layer being patched live on two boxes at once with no version control, and an authentication path scattered across regions that a single login had to cross oceans to complete. This is the story of how I went from manual deployments to a 5,000-line Perl script to Chef, hired a PHP developer I was not qualified to hire, built extra services on top of the VPN, and finally moved RADIUS onto each server to stop OpenVPN from freezing."
+description: "My first proper consultancy project, in 2012, was a VPN service called PrivateWiFi: hundreds of servers provisioned by hand, an API patched live on two boxes at once, and a RADIUS lookup that froze OpenVPN. This is how I went from a 5,000-line Perl script to Chef, hired a PHP developer I wasn't qualified to hire, and moved RADIUS onto each server."
 ---
 
 This is a war story, not a how-to. It's about my first proper consultancy project, a VPN service called PrivateWiFi. The company doesn't exist in the same form anymore. It rebranded and moved away from traditional VPNs toward Zero Trust Network Access, which is a different product for a different decade. Back when I worked on it, it was a straightforward VPN service, founded a couple of years before NordVPN existed.
@@ -29,7 +29,7 @@ It was a small team, which matters for the rest of the story. One Linux admin tu
 
 Those servers were provisioned by hand. Maintained by hand too. It was a zoo. Most of them were Ubuntu, spread across whatever releases had been current when someone installed them, 10.04 here, 12.04 there. Some were Debian. Some were CentOS. Most were VPN servers, but scattered among them were API servers, a MongoDB, and a single RADIUS server.
 
-The architecture was simple to describe. A user buys a subscription, downloads the app, runs it, and enters credentials. The app sends those credentials to an API server, which checks them against MongoDB. The credentials the user types are not the credentials OpenVPN sees, though: once the API verifies the user, it generates a set of temporary RADIUS credentials and hands those back to the app. The user picks a server, the app pulls down an OpenVPN config, and the user connects using the temporary credentials. OpenVPN checks them against RADIUS, RADIUS checks them against MongoDB, and the user is online, browsing over the VPN. Clean on a whiteboard. Less clean in practice, as the rest of this will show.
+The architecture was simple to describe. A user buys a subscription, downloads the app, runs it, and enters credentials. The app sends those credentials to an API server, which checks them against MongoDB. The credentials the user types are not the credentials OpenVPN sees, though: once the API verifies the user, it generates a set of temporary RADIUS credentials and hands those back to the app. The user picks a server, the app pulls down an OpenVPN config, and the user connects using the temporary credentials. OpenVPN checks them against RADIUS, RADIUS checks them against MongoDB, and the user is online, browsing over the VPN. Clean on a whiteboard. Less clean in practice.
 
 ## The API layer nobody put in version control
 
@@ -59,7 +59,7 @@ Most of the people I rejected, I rejected on the basics rather than deep languag
 
 Once all of that settled, the customer had an idea: sell extra services on top of the VPN. They wanted on-the-fly compression for pay-as-you-go customers to save them traffic. I brought my own ideas to the table too: parental control, ad-blocking, and antivirus scanning, all riding on the VPN.
 
-This was my first real taste of system architecture, and it landed on me because I was the only infrastructure person on the team. I didn't take it on to play with new toys. I took it on because there was nobody else to.
+This was my first real taste of system architecture, and it landed on me because I was the only infrastructure person on the team. I took it on because there was nobody else to.
 
 I built it out of open-source pieces, wired together behind the VPN, because writing any of it from scratch was out of the question. I didn't have the time, the money, or the people for that. The pieces: [c-icap](https://c-icap.sourceforge.net/) for ICAP content adaptation, [clamav](https://www.clamav.net/) for antivirus, [squid](http://www.squid-cache.org/) as the proxy that routed everything, [privoxy](https://www.privoxy.org/) for ad-blocking, and [ziproxy](https://ziproxy.sourceforge.net/) for compression. I open-sourced the Chef cookbooks along the way: [c-icap](https://supermarket.chef.io/cookbooks/c-icap), [ziproxy](https://supermarket.chef.io/cookbooks/ziproxy), and [privoxy](https://supermarket.chef.io/cookbooks/privoxy).
 
@@ -97,10 +97,10 @@ If I built this today I'd put a queue or two between the moving parts instead of
 
 ## What I took from it
 
-There's no tidy moral here, same as any good war story. But three things stuck.
+There's no tidy moral here, same as any good war story. But a few things stuck.
 
 The first is the loop I used to live: reach for a homegrown script, grow it until it hurts, then discover the whole industry already solved this and named the solution. Five thousand lines of Perl were the tuition for learning that configuration management existed, and this job is where I broke the habit. Now I look for the tool before I go the not-invented-here route, not after.
 
 The second is that "senior" on a CV tells you very little, and a question about the basics tells you a lot.
 
-The third is the one I'm proudest of: the local RADIUS cache. Not because the design was elegant, it wasn't, but because it came from reading the failure: single-threaded server, a far-away dependency, a hard user ceiling. Move the dependency next to the thing that depends on it, accept eventual consistency on the numbers that can tolerate it, and the ceiling lifts. I'd build it more carefully now. I wouldn't build it differently in spirit.
+The third is the one I'm proudest of: the local RADIUS cache. The design wasn't elegant, but it came from reading the failure: single-threaded server, a far-away dependency, a hard user ceiling. Move the dependency next to the thing that depends on it, accept eventual consistency on the numbers that can tolerate it, and the ceiling lifts. I'd build it more carefully now. I wouldn't build it differently in spirit.

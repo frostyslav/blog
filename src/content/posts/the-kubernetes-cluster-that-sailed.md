@@ -11,18 +11,21 @@ tags:
   - edge
   - architecture
   - war-stories
-description: "A pre-sale asked for Kubernetes in the server room of a cruise ship. The ship is a distraction. The real constraint is that the network becomes a scheduled resource, present in port and gone at sea, and that splits the system into a runtime that has to survive for days with no link home and a lifecycle of updates and image pulls that can only happen while the ship is connected. EKS Anywhere runs the whole cluster on the boat, which is why it fit and why keeping the control plane onshore would not have."
+description: "A pre-sale asked for Kubernetes in the server room of a cruise ship. The ship is a distraction: the real constraint is that the network is a scheduled resource, present in port and gone at sea. That splits the system into a runtime that must survive days with no link home and a lifecycle of updates and image pulls that wait for port. EKS Anywhere fit; keeping the control plane onshore would not have."
 ---
 
 Everyone latched onto the same detail when I described this project: the Kubernetes cluster lived on a cruise ship. The setting is a trap. It points your attention at the hardware and the weather when the real difficulty is where the ship spends most of its time, out in the open ocean, where the internet is either gone or bad enough to count as gone.
 
-The whole design falls out of one fact: on a ship, the network is not a utility you can assume. Being cut off is the normal operating state, not an outage to recover from, and any design that misses that has already misunderstood the job.
+The whole design falls out of one fact: on a ship, the network is not a utility you can assume. Being cut off is the normal operating state, and any design that treats it as an outage has misunderstood the job.
 
 ## Table of contents
 
 ## The network is a scheduled resource
 
-When the ship is in port, it has connectivity. Not necessarily good connectivity, but a real link to shore, the kind you can plan a data transfer around. Out in the open ocean it has effectively none. Satellite links exist, but for the purposes of a platform design you assume they are too slow and unreliable to lean on, and you build nothing critical on top of them. You get the link on a timetable, tied to the ship's itinerary, instead of having it simply present the way a building on land does.
+When the ship is in port, it has connectivity. Not necessarily good connectivity, but a real link to shore, the kind you can plan a data transfer around. Out in the open ocean it has effectively none. Satellite links existed, but their bandwidth and latency varied with weather and position, so a platform design couldn't depend on them, and the customer's brief treated offshore as disconnected. You get the link on a timetable, tied to the ship's itinerary, instead of having it simply present the way a building on land does.
+
+> [!NOTE]
+> Low-earth-orbit satellite service reached cruise ships after this pre-sale, with industry-wide adoption in 2023 and 2024. Connectivity at sea is much better today than this design assumed. The runtime and lifecycle split still holds, because a good link at sea is still not one a cluster should depend on.
 
 Once you accept that, the system splits into two halves along a line the ocean draws for you:
 
@@ -33,7 +36,7 @@ The customer had already grasped this without putting it in those terms. The way
 
 The word offshore stuck with me. In cloud work we throw offshore and onshore around as metaphors, offshore teams and onshore support, infrastructure moved somewhere cheaper or kept close to home. Here the metaphor collapsed back into the literal thing. Offshore meant off the shore, in the sea, on a moving vessel with no cable to land. Onshore meant on the shore, in port, where the cable exists. For once the industry's borrowed nautical vocabulary was describing an actual boat and the water it floats in.
 
-Kubernetes leans on that same vocabulary harder than almost anything else in the space. The name is Greek for helmsman, the one steering the ship. The logo is a ship's wheel. The official illustrated guide sends Phippy the giraffe across the sea on a container vessel, with a Captain Kube at the helm and a whole cast riding the same shipping metaphor. All of it points at the sea, and none of it worries about being cut off from land, because on the CNCF's imaginary ocean the control plane is always a call away. Putting a real cluster on a real ship turns the cute part of the metaphor inside out. The helmsman still has to steer when there is no port in sight, and out there the cheerful imagery stops helping and the disconnection is all that is left.
+Kubernetes leans on that same vocabulary harder than almost anything else in the space. The name is Greek for helmsman, the one steering the ship. The logo is a ship's wheel. The official illustrated guide sends Phippy the giraffe across the sea on a container vessel, with a Captain Kube at the helm and a whole cast riding the same shipping metaphor. All of it points at the sea, and none of it worries about being cut off from land, because on the CNCF's imaginary ocean the control plane is always a call away. Putting a real cluster on a real ship tests the metaphor: the helmsman still has to steer when there is no port in sight.
 
 ![An illustration from the CNCF's Children's Illustrated Guide to Kubernetes: Phippy the yellow giraffe, holding a little paper parasol, floats on the open sea inside a wooden shipping crate while a friendly green whale surfaces beside her and spouts water. A small boat with a crate-shaped hull sails in the hazy distance. Everyone is out on the water, and there is no shore anywhere in the picture.](_cruise-ship-assets/kubernetes-illustrated-guide-illustration-5.jpg)
 
@@ -45,7 +48,7 @@ This split inverts the usual instinct. In an ordinary cloud deployment the netwo
 
 The runtime half is strict. While the ship is at sea, the cluster has to keep its control plane healthy, keep scheduling and rescheduling pods, keep the onboard services up, and recover from the failures that happen on any given day, all without reaching anything onshore. A node reboots, a pod crashes, a service needs restarting, and none of that can require a phone call home when there is no home to call. The cluster has to be complete in itself for the length of a voyage.
 
-The lifecycle half can afford to be relaxed. Nobody upgrades Kubernetes in the middle of the Atlantic. Nobody needs the latest image the moment it ships. Those operations can queue up and wait for the ship to reach port, where a link exists to run them over. The catch is that the platform has to genuinely support deferring them rather than assuming they can run at any time, because "any time" includes three days at sea when they cannot run at all.
+The lifecycle half can afford to be relaxed. Nobody upgrades Kubernetes in the middle of the Atlantic. Nobody needs the latest image the moment it ships. Those operations can queue up and wait for the ship to reach port, where a link exists to run them over. The catch is that the platform has to genuinely support deferring them rather than assuming they can run at any time, because "any time" includes three days at sea when they cannot run at all. Never let a runtime need depend on a lifecycle connection.
 
 ## Why EKS Anywhere, and why the obvious modern option was wrong
 
@@ -60,7 +63,7 @@ For most on-premises stories, Hybrid Nodes is the appealing choice. You let AWS 
 
 A cruise ship cannot satisfy that assumption, and no amount of redundancy fixes it, because link reliability was never the issue. Hybrid Nodes treats disconnection as the failure case to engineer against; the ship treats it as the default. EKS Anywhere puts the control plane on the boat, so the cluster stays whole at sea. Hybrid Nodes leaves it onshore, so the cluster comes apart the moment the ship leaves port.
 
-They are not a new option replacing an old one. They answer two different questions, and the ship asks the one only EKS Anywhere answers well: what runs when there is no link at all?
+They answer different questions, and the ship asks the one only EKS Anywhere answers well: what runs when there is no link at all?
 
 ## The registry that sails with the ship
 
@@ -92,9 +95,9 @@ None of these mean the approach is wrong. They are the places where "everything 
 
 ## What it came down to
 
-- **The hard part is the network, not the ship.** It becomes a scheduled resource, present in port and gone at sea.
-- **That splits the system in two.** The runtime must survive alone for days; the lifecycle can wait for port. Never let a runtime need depend on a lifecycle connection.
-- **The deployment model is a bet about where the network is not.** EKS Anywhere puts the whole cluster on the boat and runs disconnected by design. Hybrid Nodes keeps the control plane onshore and needs a durable link, which the ocean will not grant.
-- **You can prove a disconnection design without going to sea.** Pull the network onshore and watch the cluster carry on. Clock drift, expiries, and telemetry backpressure over a full itinerary are the untested list for the next phase.
+- **Treat the link as a schedule, not a service.** List what has to happen in port (mirror top-up, upgrades, certificate renewal, telemetry upload) and what has to run with no link at all.
+- **Give everything with an expiry a lifetime longer than the longest voyage.** Certificates, credentials, and licences that renew quietly on land need a renewal path that runs in port.
+- **The deployment model is a bet about where the network is not.** EKS Anywhere keeps the control plane on the boat. Hybrid Nodes keeps it onshore and needs a link the ocean won't grant.
+- **Test disconnection by removing the network.** You don't need a ship for it. Pull the cable onshore and watch what breaks.
 
-The ship is only the reason the network goes away. Design for a network that leaves on a schedule, and the cruise ship turns into the most vivid version of the question every edge deployment is quietly asking: what still works when the link is gone?
+The ship is only the reason the network goes away. Design for a network that leaves on a schedule, and the cruise ship becomes the clearest version of the question every edge deployment asks: what still works when the link is gone?

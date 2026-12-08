@@ -11,7 +11,7 @@ tags:
   - inference
   - gpu
   - kubernetes
-description: "A GPU-sharing problem I never solved cleanly years ago stayed with me, so I spent a weekend back in the NVIDIA world to see what had changed. What I found is that NVIDIA is no longer a GPU vendor. It is a full stack, from CUDA and the warp scheduler at the bottom, through NCCL, NVLink, NVSwitch, and the Mellanox fabric, through Grace CPUs and DGX systems and DGX Cloud, through TensorRT, vLLM, Triton, and Dynamo, up to build.nvidia.com with NIMs, Nemotron, Blueprints, Skills, and NeMo Guardrails. These are my weekend findings, and they end where my old problem started: how you share a GPU."
+description: "A GPU-sharing problem I never solved cleanly stayed with me for years, so I spent a weekend back in the NVIDIA world. NVIDIA is no longer a GPU vendor: it's a full stack, from CUDA and NVLink up through inference engines, models, and agent safety. These are my weekend findings, and they end where my old problem started: how you share a GPU."
 ---
 
 Years ago I designed a GPU platform and left one thing unresolved: how do you let more than one workload share a single GPU without either wasting most of the card or letting one tenant wreck another? At the time I had no answer I was happy with, and the question stayed with me. It came back recently: a [government data-and-AI organization in the Gulf](/posts/the-private-cloud-with-no-requirements/) I worked with is standing up clusters of thousands of NVIDIA GPUs, where how many jobs you can safely pack onto each card is a budget line, not a curiosity.
@@ -28,19 +28,19 @@ CUDA, not the silicon, is the moat. Competitors build fast chips. What they cann
 
 To see why that lock-in runs so deep, look at what CUDA actually sits on. A data-center GPU is not one processor. It is a few dozen to well over a hundred streaming multiprocessors (SMs), each an independent engine with its own registers and schedulers. Work reaches them through CUDA, NVIDIA's programming model.
 
-The mechanics are worth a beat, because this is where the lock-in starts. You write a kernel and launch it as a grid of thread blocks. The hardware chops each block into warps of exactly 32 threads that run the same instruction in lockstep, and each SM has warp schedulers that swap between warps every cycle, hiding memory latency behind other ready work. Keeping the SMs busy is the whole job, and an idle SM is wasted silicon the design exists to prevent. Every framework a developer touches rides on this machinery without ever seeing it, which is the point.
+The mechanics are worth a closer look, because this is where the lock-in starts. You write a kernel and launch it as a grid of thread blocks. The hardware chops each block into warps of exactly 32 threads that run the same instruction in lockstep, and each SM has warp schedulers that swap between warps every cycle, hiding memory latency behind other ready work. Keeping the SMs busy is the whole job, and an idle SM is wasted silicon the design exists to prevent. Every framework a developer touches rides on this machinery without ever seeing it.
 
-Those libraries ship as a product line called CUDA-X: cuDNN for deep-learning primitives, cuBLAS for linear algebra, and NCCL, the collective-communications library that handles the all-reduce and all-gather operations distributed training lives on. Keep NCCL in mind, because it drives the fabric in the next section. When people say it is hard to leave NVIDIA, they rarely mean the transistors. They mean CUDA, CUDA-X, and what is stacked on top. The rest of this post is NVIDIA building on top of that moat, one layer at a time, so that leaving gets harder the higher you climb.
+Those libraries ship as a product line called CUDA-X: cuDNN for deep-learning primitives, cuBLAS for linear algebra, and NCCL, the collective-communications library that handles the all-reduce and all-gather operations distributed training lives on. Keep NCCL in mind, because it drives the fabric in the next section. When people say it is hard to leave NVIDIA, they mean CUDA, CUDA-X, and what is stacked on top. The rest of this post is NVIDIA building on top of that moat, one layer at a time, so that leaving gets harder the higher you climb.
 
 ## NVLink and NVSwitch, where many GPUs become one
 
-A single GPU is rarely the unit that matters. The unit that matters is 8 in a box or 72 in a rack behaving as one accelerator. The interconnect builds that behavior, and it is the part people most often skip.
+The unit that matters is rarely a single GPU: it's 8 in a box or 72 in a rack behaving as one accelerator. The interconnect builds that behavior, and it is the part people most often skip.
 
 PCIe is the generic bus everything shares, and it is too slow and too contended to let GPUs cooperate on one model. So NVIDIA built a dedicated GPU-to-GPU fabric, NVLink. On a Blackwell GPU, fifth-generation NVLink gives each GPU 18 links at 100GB/s, for 1.8TB/s to its peers. That is roughly fourteen times the bidirectional bandwidth of a PCIe Gen5 x16 slot. NVLink alone only reaches a handful of neighbors, so NVSwitch, a switch ASIC, creates an all-to-all fabric where any GPU reaches any other at full speed. NVIDIA shipped the first NVSwitch with the DGX-2 in 2018. Today a GB200 NVL72 puts 72 Blackwell GPUs in a single NVLink domain with around 130TB/s of aggregate GPU-to-GPU bandwidth, and the rack behaves like one large GPU: a model's layers spread across all 72 and cooperate as if they shared a die.
 
 That behavior is not free, which is where NCCL comes back. The fabric is wires and switches. NCCL is the software that orchestrates the all-reduce across all 72 GPUs so a training step's gradients converge. The hardware moves the bytes and NCCL decides the choreography, and both are NVIDIA's: a hardware layer and the software layer that makes it usable, owned by the same company.
 
-This is not a GPU feature. It is a networking product NVIDIA owns down to the switch silicon. A GPU vendor sells you chips. NVIDIA sells you the fabric that turns a rack of chips into a computer.
+This is a networking product NVIDIA owns down to the switch silicon. A GPU vendor sells you chips; NVIDIA sells you the fabric that turns a rack of them into a computer.
 
 ## Mellanox and the data-center fabric
 
@@ -52,7 +52,7 @@ What came with Mellanox is now three NVIDIA product lines doing the inter-node w
 - **Spectrum-X**, an Ethernet platform tuned specifically for AI traffic, for operators who want Ethernet rather than InfiniBand without giving up AI-cluster performance.
 - **BlueField DPUs**, data-processing units that offload networking, storage, and security from the CPU onto the NIC, so the host cores do host work instead of moving packets.
 
-The Mellanox deal set a pattern NVIDIA has followed since: when it wants a layer of the stack it does not yet own, it does not build it slowly, it buys the company that already did. The networking layer came this way, and so, it turns out, did the layer that finally answered my sharing problem.
+The Mellanox deal set a pattern NVIDIA has followed since: when it wants a layer it does not yet own, it buys the company that already built it. The networking layer came this way, and so did the layer that finally answered my sharing problem.
 
 ## Grace, the CPU
 
@@ -66,7 +66,7 @@ Then there is DGX Cloud. NVIDIA takes its own DGX supercomputers, puts its full 
 
 ## The inference layer: engines, server, framework
 
-Training a model gets the headlines, but inference is where most of the GPU hours and most of the cost go. NVIDIA's answer is TensorRT, specifically TensorRT-LLM: a compiler and runtime that takes a model and builds an optimized engine for a specific NVIDIA GPU, cutting latency and lifting throughput that a naive runtime leaves on the table. Everything turns on the word "specific." You compile an engine and it is tuned to that GPU architecture. Change the hardware or key parameters and you recompile. You trade flexibility for speed, and the speed only exists on NVIDIA silicon. TensorRT plays CUDA's game one level up: optimization only NVIDIA can offer.
+Training a model gets the headlines, but inference is where most of the GPU hours and most of the cost go. NVIDIA's answer is TensorRT, specifically TensorRT-LLM: a compiler and runtime that takes a model and builds an optimized engine for a specific NVIDIA GPU, cutting latency and lifting throughput that a naive runtime leaves on the table. You compile an engine and it is tuned to that GPU architecture. Change the hardware or key parameters and you recompile. You trade flexibility for speed, and the speed only exists on NVIDIA silicon. TensorRT plays CUDA's game one level up: optimization only NVIDIA can offer.
 
 NVIDIA also supports vLLM, which I did not expect. vLLM is the open-source serving engine out of Berkeley that popularized PagedAttention for managing the KV cache, and its appeal is the opposite of TensorRT-LLM: take a Hugging Face model straight to an OpenAI-compatible endpoint with no compilation step, and run it on more than just NVIDIA hardware. It is the default a lot of teams reach for, because time-to-production beats a throughput edge that is workload-specific anyway.
 
@@ -74,7 +74,7 @@ A pure GPU vendor would fight that. NVIDIA instead supports vLLM, documents it, 
 
 TensorRT and vLLM are the engines. Above them sits the server, Triton Inference Server, NVIDIA's model-serving layer that can host TensorRT, vLLM, PyTorch, and ONNX backends behind one API, with batching, concurrency, and metrics handled for you. Triton turns an engine into a production service, and it is most of what a NIM is: a NIM is essentially Triton plus an optimized engine plus a model, packaged as one thing you deploy.
 
-The serving story is still growing. Dynamo is NVIDIA's newer open-source framework for inference at data-center scale, built around disaggregated serving. It splits the prefill phase of an LLM request from the decode phase onto separate pools of GPUs, moves the KV cache between them, and scales each independently. The target is the GB200/GB300 NVL72 rack, that same "one giant GPU," used now as one large inference machine. NVIDIA is not only serving models. It is redesigning how serving works and open-sourcing the result.
+The serving story is still growing. Dynamo is NVIDIA's newer open-source framework for inference at data-center scale, built around disaggregated serving. It splits the prefill phase of an LLM request from the decode phase onto separate pools of GPUs, moves the KV cache between them, and scales each independently. The target is the GB200/GB300 NVL72 rack, that same "one giant GPU," used now as one large inference machine. NVIDIA is also redesigning how serving works and open-sourcing the result.
 
 ## build.nvidia.com, where NVIDIA ships software
 
@@ -98,7 +98,7 @@ Blueprints are reference AI workflows for specific use cases such as a RAG pipel
 
 The newest additions say the most about where this is going. Skills are composable building blocks for agents, discrete capabilities you plug into an agentic application rather than wiring from scratch. NeMo Guardrails is a programmable safety layer that sits between your application and the LLM, intercepting prompts and responses to enforce content safety, topic control, and jailbreak detection, backed by small purpose-built models shipped as NemoGuard NIMs. Guardrails is the part that struck me most, because it is NVIDIA selling trust and safety as infrastructure. That is about as far from "GPU vendor" as a product can get while still being a reason to buy GPUs.
 
-Stand back from build.nvidia.com and the pattern is clear. CUDA abstracts the silicon. NIMs abstract the serving stack. Blueprints abstract the application. Skills and Guardrails abstract the agent and its safety. Each layer hides the one below and makes the stack harder to leave. The GPU is at the bottom, doing the work, and NVIDIA has claimed every layer above it.
+Stand back from build.nvidia.com and the pattern is clear. CUDA abstracts the silicon. NIMs abstract the serving stack. Blueprints abstract the application. Skills and Guardrails abstract the agent and its safety. Each layer hides the one below and makes the stack harder to leave.
 
 ![The NVIDIA stack as a stacked diagram, read bottom to top. At the bottom, GPU silicon (streaming multiprocessors, warps of 32 threads, shared via time-slicing, MPS, and MIG, scheduled by the KAI scheduler from the Run:ai acquisition in 2024). Above it, CUDA and CUDA-X as the moat, including cuDNN, cuBLAS, and NCCL. Then the NVLink and NVSwitch GPU-to-GPU fabric, then the Mellanox data-center fabric (Quantum InfiniBand, Spectrum-X, BlueField, from the 2019 acquisition), then the Grace CPU, then systems and cloud (HGX, DGX, DGX Cloud). Above those, the inference engines TensorRT-LLM and vLLM, the Triton server and Dynamo framework, then NIM containers, then Nemotron models and the NeMo framework, then Blueprints, and at the top the agents and safety layer of Skills and NeMo Guardrails. A side rail notes that higher means harder to leave, lower means closer to the silicon.](_nvidia-assets/stack.svg)
 
@@ -109,8 +109,6 @@ All these NIMs, Blueprints, and agents assume GPUs to run on, and in a real clus
 Start with the hardware, where there are three mechanisms. Time-slicing advertises one physical GPU as several and lets the GPU's context switcher rotate between pods. It is pure software with no special hardware, and no isolation: everyone shares the memory with no walls, and one job can starve or crash the others. MPS, Multi-Process Service, runs multiple processes' kernels concurrently through a shared context instead of taking turns, which gives better performance and a soft compute cap but still no hard memory or fault isolation. MIG, Multi-Instance GPU, reaches down into the silicon and physically partitions the card into as many as seven instances, each with dedicated SMs, dedicated memory, and real fault isolation. The trade is rigidity: fixed partition profiles instead of arbitrary sizes. The shared substrate that makes sharing cheap is the same thing that makes isolation hard, and no mechanism escapes that. That is the wall I kept hitting years ago, and it is still there. The difference is that MIG now exists to get over it when isolation is what you need.
 
 The second half is what actually resolved it for me. The hardware decides what a GPU can be cut into. It does not decide who gets the pieces, in what order, with what quota, or what happens when a high-priority job arrives on a full cluster. Vanilla Kubernetes is no help, because its scheduler only counts whole GPUs as opaque integers. A company called Run:ai built the missing scheduler, a GPU-aware one that understands fractional GPUs, per-team quotas, priority, and gang scheduling. Then NVIDIA did what it did with Mellanox: rather than build the scheduler, it bought the company that already had. It acquired Run:ai in 2024, reportedly for around $700 million, and in April 2025 open-sourced the core as the KAI Scheduler under Apache 2.0.
-
-The answer was not hardware at all. It was a Kubernetes scheduler NVIDIA acquired and gave away, so that the better way to share NVIDIA GPUs is free, and running it keeps you on NVIDIA GPUs.
 
 ## What it came down to
 
