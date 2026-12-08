@@ -2,7 +2,7 @@
 author: Rostyslav Fridman
 pubDatetime: 2026-10-01T09:00:00Z
 title: The engineer I kept promoting anyway
-featured: false
+featured: true
 draft: false
 tags:
   - management

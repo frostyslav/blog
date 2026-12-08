@@ -2,7 +2,7 @@
 author: Rostyslav Fridman
 pubDatetime: 2026-09-28T09:00:00Z
 title: The Kubernetes cluster that had to survive the open ocean
-featured: false
+featured: true
 draft: false
 tags:
   - aws

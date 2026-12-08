@@ -2,7 +2,7 @@
 author: Rostyslav Fridman
 pubDatetime: 2026-08-25T09:00:00Z
 title: Making sense of my own DNA with OSGenome
-featured: true
+featured: false
 draft: false
 ogImage: _osgenome-assets/ancestry-regions-matches.png
 tags:
@@ -14,6 +14,9 @@ description: How an underwhelming Ancestry test sent me down a rabbit hole of ra
 ---
 
 I got my Ancestry DNA results back and spent about ten minutes clicking around before running out of things to look at. A pie chart of regions, a list of distant relatives, and a handful of trait gauges. Polished, curated, and closed. Somewhere behind that tidy donut of percentages was the actual data, and someone had quietly decided I didn't need to see it.
+
+> [!NOTE]
+> **Update:** SNPedia has since stopped answering requests and OSGenome2 went quiet, so I replaced this setup with a new tool. See [When SNPedia went dark, I wrote snpdex](/posts/snpdex-a-new-home-for-my-dna-data/).
 
 ## Table of contents
 

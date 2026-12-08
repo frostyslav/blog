@@ -2,7 +2,7 @@
 author: Rostyslav Fridman
 pubDatetime: 2026-12-06T10:00:00Z
 title: When SNPedia went dark, I wrote snpdex
-featured: false
+featured: true
 draft: false
 tags:
   - genomics
