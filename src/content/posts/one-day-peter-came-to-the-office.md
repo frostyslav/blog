@@ -10,7 +10,7 @@ tags:
   - bgp
   - ospf
   - telecom
-description: "War stories from my first real networking job, at a mobile carrier called CDMA Ukraine. A predecessor named Peter who kept a nation-wide core network entirely in his head, passwords you could guess in one try, eBGP run as an interior protocol for fun, a live server balanced on a three-legged stool, and a pigeon in the wall. No morals, mostly. Just vignettes."
+description: "War stories from my first real networking job, at a mobile carrier called CDMA Ukraine: a predecessor who kept the core network in his head, passwords you could guess in one try, a live server on a three-legged stool, and a pigeon in the wall. No morals, mostly."
 ---
 
 This one isn't a how-to. There's no architecture to defend, no lesson I'm building toward. It's a set of war stories from a job I had when I was much younger, in a different country, in a different line of work than I'm in now. Some of them I've told so many times that friends can finish them for me. I want to write them down before I sand the edges off any further.

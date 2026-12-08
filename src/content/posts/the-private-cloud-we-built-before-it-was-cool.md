@@ -12,7 +12,7 @@ tags:
   - dpdk
   - private-cloud
   - war-stories
-description: From 2016 to 2019 I helped build a private cloud on top of very early Kubernetes, with a drag-and-drop canvas, VMs running inside pods before Kata existed, and an enterprise-grade network layer I led, from GCP-style flat overlays to a 12-to-60 Gbps DPDK data path. The company is gone, so I'm writing it down.
+description: "From 2016 to 2019 I helped build a private cloud on very early Kubernetes, with VMs inside pods before Kata existed and a network layer I led, from GCP-style flat overlays to a 12-to-60 Gbps DPDK data path. The company is gone, so I'm writing it down."
 ---
 
 Between 2016 and 2019 I worked on a private cloud: bare metal servers, a Kubernetes control plane, and a product that let you drag workloads onto a canvas and watch them deploy. It was called CertaScale. The company doesn't exist anymore, so there's no product to sell you and no roadmap to defend. That's exactly why I want to write it down.

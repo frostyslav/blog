@@ -11,7 +11,7 @@ tags:
   - saml
   - debugging
   - war-stories
-description: "A legacy app behind a chain of gateways threw intermittent 502s at hundreds of call-center agents, and two months of escalation couldn't say which component was failing. I joined as the new architect, hit the same wall, and fixed it by removing components instead of finding the fault: a misused identity provider, and a two-stage design that shipped."
+description: "A legacy app behind a chain of gateways threw intermittent 502s at call-center agents, and two months of escalation couldn't find the failing component. I fixed it by removing components instead of finding the fault: a misused identity provider, and a two-stage design."
 ---
 
 I joined this project as an external consultant, brought in as the architect to replace the one rolling off. I arrived on-site at the start of a program increment, which meant my introduction to the system was also an introduction to its biggest open problem: a legacy application, reached through a chain of gateways, was returning intermittent 502s. Only a small percentage of requests, but the users were call-center agents, hundreds of them, and a small percentage across hundreds of people answering phones all day is a steady stream of failures. It had been escalated to the top and left open for roughly two months, and nobody could say which component was throwing the error.

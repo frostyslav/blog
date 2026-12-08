@@ -11,7 +11,7 @@ tags:
   - edge
   - architecture
   - war-stories
-description: "A pre-sale asked for Kubernetes in the server room of a cruise ship. The ship is a distraction: the real constraint is that the network is a scheduled resource, present in port and gone at sea. That splits the system into a runtime that must survive days with no link home and a lifecycle of updates and image pulls that wait for port. EKS Anywhere fit; keeping the control plane onshore would not have."
+description: "A pre-sale asked for Kubernetes on a cruise ship. The real constraint was the network, present in port and gone at sea, which splits the system into a runtime that must survive alone and a lifecycle that waits for port. EKS Anywhere fit; an onshore control plane would not have."
 ---
 
 Everyone latched onto the same detail when I described this project: the Kubernetes cluster lived on a cruise ship. The setting is a trap. It points your attention at the hardware and the weather when the real difficulty is where the ship spends most of its time, out in the open ocean, where the internet is either gone or bad enough to count as gone.

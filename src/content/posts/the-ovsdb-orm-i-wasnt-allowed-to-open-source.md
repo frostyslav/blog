@@ -11,7 +11,7 @@ tags:
   - ovsdb
   - golang
   - war-stories
-description: "The seventh and last post in the CertaScale series, and the one I'm still not over. Driving OVN means talking to several databases over the OVSDB wire protocol by hand. So I built a full ORM in Go: every table as a typed object, references as pointers, and an ACL match compiler built on Reverse Polish Notation. I wanted to open-source it. The company said no, and it died with the company."
+description: "The last post in the CertaScale series. Driving OVN means talking to several databases over OVSDB by hand, so I built a typed Go ORM with an ACL compiler based on Reverse Polish Notation. The company wouldn't let me open-source it, and it died with the company."
 ---
 
 This is the seventh and final post in a series about [CertaScale](/posts/the-private-cloud-we-built-before-it-was-cool/), the private cloud I helped build between 2016 and 2019. The last six posts covered things that shipped, mostly things I'm proud of. This one covers a thing that shipped, that I'm proud of, and that I can no longer point you to. It's the piece of the project I'm still not over.

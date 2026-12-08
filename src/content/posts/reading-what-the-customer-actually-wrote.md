@@ -10,7 +10,7 @@ tags:
   - nlp
   - azure
   - nova
-description: "Before you can route a support request you have to read it: extract the text, strip the signature, detect the language, translate the HTML, score the sentiment. Each step leans on a managed AWS service, and each one does the wrong thing on real customer mail. Here are four traps and the workaround for each."
+description: "Before you can route a support request you have to read it, and each managed AWS service in that pipeline does the wrong thing on real customer mail. Four traps, and the workaround for each."
 ---
 
 In [Designing agentic AI on Bedrock](/posts/designing-agentic-ai-on-bedrock/) I described a support-ticket classifier that shrank from a $145k-a-year mega-prompt to a $744-a-year deterministic pipeline. That post was about one box: the thing that reads a request and assigns labels. This post is about everything that has to happen _before_ that box, because classification is the last step.

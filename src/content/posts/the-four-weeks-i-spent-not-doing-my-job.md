@@ -10,7 +10,7 @@ tags:
   - war-stories
   - consulting
   - aws
-description: "Another semi-management story. On an AWS ProServe engagement, a big four partner had already owned the project for six months, and they wanted us nowhere near the real work. My first instinct was to push for a seat at the decision-making table, and that instinct was the problem. Here is what four weeks of deliberately not doing my job cost, the technical debt I watched pile up, and why the trust-building turned out to be the work itself."
+description: "On an AWS ProServe engagement, a partner who had owned the project for six months wanted us nowhere near the real work. I spent four weeks deliberately not doing my job, and learned why the trust-building was the work itself."
 ---
 
 This one is about four weeks I spent not doing the job I was brought in to do, on purpose, while the problems I'd eventually have to fix piled up in front of me. I didn't plan it that way.

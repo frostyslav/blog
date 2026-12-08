@@ -12,7 +12,7 @@ tags:
   - chef
   - devops
   - configuration-management
-description: "My first proper consultancy project, in 2012, was a VPN service called PrivateWiFi: hundreds of servers provisioned by hand, an API patched live on two boxes at once, and a RADIUS lookup that froze OpenVPN. This is how I went from a 5,000-line Perl script to Chef, hired a PHP developer I wasn't qualified to hire, and moved RADIUS onto each server."
+description: "My first proper consultancy project, in 2012, was a VPN service called PrivateWiFi, with hundreds of servers provisioned by hand and a RADIUS lookup that froze OpenVPN. How I went from a 5,000-line Perl script to Chef, hired a PHP developer I wasn't qualified to hire, and moved RADIUS onto each server."
 ---
 
 This is a war story, not a how-to. It's about my first proper consultancy project, a VPN service called PrivateWiFi. The company doesn't exist in the same form anymore. It rebranded and moved away from traditional VPNs toward Zero Trust Network Access, which is a different product for a different decade. Back when I worked on it, it was a straightforward VPN service, founded a couple of years before NordVPN existed.

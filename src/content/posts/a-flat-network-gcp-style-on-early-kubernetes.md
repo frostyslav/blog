@@ -11,7 +11,7 @@ tags:
   - sdn
   - live-migration
   - war-stories
-description: "The fourth post in the CertaScale series, and the idea I'm proudest of: a flat overlay borrowed from how Google Cloud addresses machines. /32 addresses plus routes, an address operator handing out CRDs from a pool, and the reason we built all of it: moving a workload between nodes without it losing its IP."
+description: "The fourth post in the CertaScale series, and the idea I'm proudest of: a flat overlay borrowed from Google Cloud, with /32 addresses, routes, and a pool of address CRDs, so a workload can move between nodes without losing its IP."
 ---
 
 This is the fourth post in a series about [CertaScale](/posts/the-private-cloud-we-built-before-it-was-cool/), the private cloud I helped build between 2016 and 2019. The [previous post](/posts/giving-kubernetes-an-enterprise-network/) was about obedience: taking whatever enterprise network we were dropped into and extending it to pods on the network's own terms. This post is the opposite. It's about a network model we chose for ourselves, because we wanted a capability nobody had asked for.

@@ -11,7 +11,7 @@ tags:
   - dpdk
   - performance
   - war-stories
-description: "The sixth post in the CertaScale series. When private cloud proved a hard sell, the owners pivoted to 5G edge, and edge means line-rate on commodity hardware. Our kernel data path topped out around 12 Gbps on 100 Gbps NICs. Taking it out of the kernel with DPDK, hugepages, poll-mode drivers, and userspace-bound NICs got the same servers to roughly 60 Gbps."
+description: "The sixth post in the CertaScale series. When private cloud proved a hard sell, the owners pivoted to 5G edge, and our kernel data path topped out around 12 Gbps on 100 Gbps NICs. Taking it into userspace with DPDK got the same servers to roughly 60 Gbps."
 ---
 
 This is the sixth post in a series about [CertaScale](/posts/the-private-cloud-we-built-before-it-was-cool/), the private cloud I helped build between 2016 and 2019. The last four posts built up the network layer and [ran VMs as pods](/posts/running-vms-inside-pods-in-2016-before-kata-existed/) on top of it. This one is different in character. It wasn't a feature we chose or a customer asked for. It came from a business pivot that landed a performance problem on my desk, and I spent several months moving packets out of the kernel to solve it.

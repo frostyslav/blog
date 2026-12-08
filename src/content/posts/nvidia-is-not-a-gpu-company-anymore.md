@@ -11,7 +11,7 @@ tags:
   - inference
   - gpu
   - kubernetes
-description: "A GPU-sharing problem I never solved cleanly stayed with me for years, so I spent a weekend back in the NVIDIA world. NVIDIA is no longer a GPU vendor: it's a full stack, from CUDA and NVLink up through inference engines, models, and agent safety. These are my weekend findings, and they end where my old problem started: how you share a GPU."
+description: "A GPU-sharing problem I never solved sent me back into the NVIDIA world for a weekend. NVIDIA is now a full stack, from CUDA and NVLink to inference engines, models, and agent safety, and my findings end where the problem began."
 ---
 
 Years ago I designed a GPU platform and left one thing unresolved: how do you let more than one workload share a single GPU without either wasting most of the card or letting one tenant wreck another? At the time I had no answer I was happy with, and the question stayed with me. It came back recently: a [government data-and-AI organization in the Gulf](/posts/the-private-cloud-with-no-requirements/) I worked with is standing up clusters of thousands of NVIDIA GPUs, where how many jobs you can safely pack onto each card is a budget line, not a curiosity.

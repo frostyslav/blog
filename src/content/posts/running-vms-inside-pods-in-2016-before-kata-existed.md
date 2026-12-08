@@ -11,7 +11,7 @@ tags:
   - containers
   - gvisor
   - war-stories
-description: "The fifth post in the CertaScale series, and the one the earlier posts kept promising: running full virtual machines inside Kubernetes pods in 2016, before Kata Containers existed and before RuntimeClass was a thing. A pod is just a namespace boundary and a lifecycle. Put KVM inside it and a VM schedules, migrates, and dies like a pod."
+description: "The fifth post in the CertaScale series: running full virtual machines inside Kubernetes pods in 2016, before Kata Containers or RuntimeClass existed. A pod is a namespace boundary and a lifecycle, so put KVM inside it and a VM schedules, migrates, and dies like a pod."
 ---
 
 This is the fifth post in a series about [CertaScale](/posts/the-private-cloud-we-built-before-it-was-cool/), the private cloud I helped build between 2016 and 2019. The last three posts were about the network: [the foundation we bet on](/posts/finding-ovn-kubernetes-when-it-was-seven-days-old/), [meeting enterprise networks on their own terms](/posts/giving-kubernetes-an-enterprise-network/), and [a flat overlay that let addresses move between nodes](/posts/a-flat-network-gcp-style-on-early-kubernetes/). This post covers running full virtual machines inside Kubernetes pods.

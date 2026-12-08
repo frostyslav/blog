@@ -11,7 +11,7 @@ tags:
   - ssm
   - vector
   - war-stories
-description: "On paper it was the simplest kind of cloud migration: move one third-party server to a VM in AWS, same software, newer version. It took six months, because the software assumed an environment that has mostly disappeared and everything an operable system needs had to be built from the outside, around a box we weren't allowed to open."
+description: "Moving one third-party server to a VM in AWS should have taken days. It took six months, because the software assumed an environment that has mostly disappeared and everything an operable system needs had to be built around a box we weren't allowed to open."
 ---
 
 The line that set the tone for the whole project showed up in a log file. The application refused to start on the new server and offered nothing but `unknown host`. This was supposed to be the easy part: move one third-party server to a virtual machine in AWS, same software, one version newer. A lift-and-shift, the kind of task you scope in days.

@@ -26,11 +26,11 @@ export const GET: APIRoute = async ({ site }) => {
 
 > ${config.site.description}
 
-Written by ${config.site.author}, Cloud Solutions Architect and Engineering Lead. Topics include cloud architecture, infrastructure as code, CI/CD, networking, Kubernetes, and GenAI systems.
+Written by ${config.site.author}, Cloud Solutions Architect and Engineering Lead. Posts cover cloud and network architecture, engineering management, war stories from earlier jobs, and self-hosting.
 
 ## Author
 
-- [About / CV](${config.site.profile ?? abs("about/")})
+- [About](${abs("about/")})${config.site.profile ? `\n- [CV](${config.site.profile})` : ""}
 
 ## Posts
 
